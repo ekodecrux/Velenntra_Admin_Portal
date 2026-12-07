@@ -41,7 +41,7 @@ const websiteConfigMenu = [
   { id: "theme-settings", label: "Theme Settings", editorId: "theme-settings" },
   { id: "conference-credits", label: "Conference Credits", editorId: "conference-credits" },
 ];
-type EventRecord = { id: string; title: string; startDate: string; endDate: string; venue: string; eventStatus: string; subdomain: string; domain: string; websiteStatus: string };
+type EventRecord = { id: string; title: string; startDate: string; endDate: string; venue: string; eventStatus: string; subdomain: string; domain: string; websiteStatus: string; imageDataUrl?: string };
 type EmployeeRecord = { id: string; employeeId: string; name: string; email: string; contactNumber: string; address: string; role: string; status: string; updated: string };
 
 export function normalizeEmployeeRole(role?: string) {
@@ -88,7 +88,7 @@ export const roleConfigs: Record<RoleKey, { label: string; shortLabel: string; e
       { label: "Dashboard", direct: true, items: [feature("dashboard", "Dashboard", "A live view of platform activity and event status.", LayoutDashboard, "dashboard")] },
       { label: "Events", direct: true, icon: Globe2, items: [
         feature("all-events", "Events", "Review, modify, preview, and manage every conference event.", Globe2),
-        feature("create-event", "Create Event", "Create an event and generate the single global Employee login from its subdomain.", Plus, "form", ["Event title", "Start date", "End date", "Venue", "Event status", "Subdomain", "Domain", "Website status"]),
+        feature("create-event", "Create Event", "Create an event and generate the single global Employee login from its subdomain.", Plus, "form", ["Event title", "Event image", "Start date", "End date", "Venue", "Event status", "Subdomain", "Domain", "Website status"]),
       ] },
       { label: "Team & access", icon: UsersRound, items: [
         feature("employee-directory", "Employee Directory", "Review, modify, activate, deactivate, and manage employees.", UsersRound),
@@ -234,7 +234,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
 
   const toggleSection = (label: string) => setExpandedSections(current => { const next = new Set(current); if (next.has(label)) next.delete(label); else next.add(label); return next; });
 
-  const saveForm = (event: FormEvent<HTMLFormElement>) => {
+  const saveForm = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     if (active.id === "add-employee") {
@@ -267,7 +267,14 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
       const subdomain = String(values.get("Subdomain") || fallbackSubdomain).toLowerCase().trim();
       const domain = String(values.get("Domain") || "velentra.events").trim();
       const websiteStatus = String(values.get("Website status") || "On hold");
-      const event: EventRecord = { id: editingEvent?.id ?? `event-${Date.now()}`, title, startDate, endDate, venue, eventStatus, subdomain, domain, websiteStatus };
+      const imageFile = values.get("Event image");
+      let imageDataUrl = editingEvent?.imageDataUrl;
+      if (imageFile instanceof File && imageFile.size > 0) {
+        if (!imageFile.type.startsWith("image/")) { setNotice("Please choose a valid image file."); return; }
+        if (imageFile.size > 5 * 1024 * 1024) { setNotice("Event image must be 5 MB or smaller."); return; }
+        imageDataUrl = await readFileAsDataUrl(imageFile);
+      }
+      const event: EventRecord = { id: editingEvent?.id ?? `event-${Date.now()}`, title, startDate, endDate, venue, eventStatus, subdomain, domain, websiteStatus, imageDataUrl };
       if (!editingEvent) cloneDefaultWebsiteToEvent(event.id);
       try { sessionStorage.setItem("velentra-global-employee-username", subdomain); localStorage.setItem("velentra-global-employee-username", subdomain); } catch { /* Preview storage can be unavailable. */ }
       setGlobalEmployeeUsername(subdomain);
@@ -339,7 +346,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
   };
   const eventFieldValue = (field: string) => {
     if (!editingEvent) return undefined;
-    return ({ "Event title": editingEvent.title, "Start date": editingEvent.startDate, "End date": editingEvent.endDate, Venue: editingEvent.venue, "Event status": editingEvent.eventStatus, Subdomain: editingEvent.subdomain, Domain: editingEvent.domain, "Website status": editingEvent.websiteStatus } as Record<string, string>)[field];
+    return ({ "Event title": editingEvent.title, "Event image": editingEvent.imageDataUrl, "Start date": editingEvent.startDate, "End date": editingEvent.endDate, Venue: editingEvent.venue, "Event status": editingEvent.eventStatus, Subdomain: editingEvent.subdomain, Domain: editingEvent.domain, "Website status": editingEvent.websiteStatus } as Record<string, string | undefined>)[field];
   };
   const websiteFieldValue = (field: string) => {
     try {
@@ -417,6 +424,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
 
 function FieldControl({ activeId, field, initialValue }: { activeId: string; field: string; initialValue?: string }) {
   const normalized = field.toLowerCase();
+  if (activeId === "create-event" && field === "Event image") return <div className="employee-upload-control"><input name={field} type="file" accept="image/*" />{initialValue ? <img src={initialValue} alt="Current event" className="employee-upload-preview" /> : <small className="employee-form-help">Optional image, maximum 5 MB. It will be stored with the event in the database.</small>}</div>;
   if (normalized.includes("date")) return <input name={field} type="date" defaultValue={initialValue} required />;
   if (normalized.includes("image") || normalized.includes("logo") || normalized.includes("url") || normalized.includes("links")) return <input name={field} type="url" placeholder={`Add ${normalized}`} defaultValue={initialValue} />;
   if (activeId === "add-employee" && field === "Contact number") return <input name={field} type="tel" placeholder="Add contact number" defaultValue={initialValue} />;
@@ -427,6 +435,15 @@ function FieldControl({ activeId, field, initialValue }: { activeId: string; fie
   if (field === "Assigned Employees (optional)") return <SearchablePicker name={field} options={["EMP", "Riya Sharma", "Daniel Thomas", "Sara Joseph", "Karan Shah"]} placeholder="Search and select Employees (optional)" multiple />;
   if (normalized.includes("description") || normalized.includes("copy") || normalized.includes("report")) return <textarea name={field} rows={4} placeholder={`Add ${normalized}`} defaultValue={initialValue} />;
   return <input name={field} placeholder={`Add ${normalized}`} defaultValue={initialValue} required={field === "Event title" || field === "Subdomain" || field === "Domain"} />;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(new Error("Unable to read the selected image."));
+    reader.readAsDataURL(file);
+  });
 }
 
 function displayEventTitle(value: string) {
