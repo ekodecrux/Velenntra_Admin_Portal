@@ -18,68 +18,7 @@ async function startServer() {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-  //adding data route to check 07-12-26
-  // Public API: Get active conferences for Velentra Group website
-app.get("/api/public/events", async (req, res) => {
-  const allowedOrigins = new Set([
-    "https://velentragroup.org",
-    "https://www.velentragroup.org",
-    "http://localhost:3001",
-    "http://127.0.0.1:3001",
-  ]);
-
-  const origin = req.headers.origin;
-
-  if (origin && allowedOrigins.has(origin)) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-  }
-
-  res.setHeader("Vary", "Origin");
-  res.setHeader("Cache-Control", "no-store");
-
-  try {
-    const rows = await listAppState("global");
-
-    const registry = rows.find(
-      (row) => row.storageKey === "velentra-admin-events"
-    );
-
-    if (!registry) {
-      return res.json({ events: [] });
-    }
-
-    const storedEvents = JSON.parse(registry.value);
-
-    if (!Array.isArray(storedEvents)) {
-      return res.json({ events: [] });
-    }
-
-    const events = storedEvents
-      .filter(
-        (event: Record<string, unknown>) =>
-          String(event.eventStatus ?? "").trim().toLowerCase() === "active" &&
-          String(event.websiteStatus ?? "").trim().toLowerCase() === "active"
-      )
-      .map((event: Record<string, unknown>) => ({
-        id: String(event.id ?? ""),
-        title: String(event.title ?? ""),
-        startDate: String(event.startDate ?? ""),
-        endDate: String(event.endDate ?? ""),
-        venue: String(event.venue ?? ""),
-      }))
-      .filter((event) => event.id && event.title);
-
-    return res.json({ events });
-  } catch (error) {
-    console.error("[Public Events] Failed to load events:", error);
-
-    return res.status(500).json({
-      events: [],
-      error: "Unable to load public events",
-    });
-  }
-});
-  //end
+  
   app.get("/api/state", async (req, res) => {
     try {
       const requestedEventId = typeof req.query.eventId === "string" ? req.query.eventId.trim() : "";
