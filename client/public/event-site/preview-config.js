@@ -154,6 +154,11 @@
       const header = document.querySelector('#header');
       const flashBar = document.querySelector('.flash-bar');
       if (values['Website title'] && heading) heading.textContent = values['Website title'];
+      // Employee Portal > Site Settings > Header Section stores the main
+      // heading as `heading`; Website Editor stores the equivalent as `title`.
+      // Apply both forms to the imported public template.
+      const configuredHeading = values.heading || values.title;
+      if (configuredHeading && heading) heading.textContent = configuredHeading;
       if (values['Hero subtitle'] && subtitle) subtitle.textContent = values['Hero subtitle'];
       if (values['Header logo URL'] && logo) logo.src = values['Header logo URL'];
       if (values['Hero banner URL'] && banner) banner.src = values['Hero banner URL'];
@@ -178,6 +183,28 @@
       if (values.accentColor && flashBar) flashBar.style.backgroundColor = values.accentColor;
       const hybridText = document.querySelector('.hybrid-text');
       if (values.topHeader && hybridText) hybridText.innerHTML = `<div>${String(values.topHeader).replace(/\n/g, '<br>')}</div>`;
+      const navigationValue = values.navigation || values['Navigation links'];
+      if (navigationValue) {
+        const labels = String(navigationValue).split(/[,\n|]+/).map(label => label.trim()).filter(Boolean);
+        const menuItems = document.querySelectorAll('#mainMenu nav > ul > li');
+        menuItems.forEach((item, index) => {
+          const label = labels[index];
+          if (!label) return;
+          const link = item.querySelector(':scope > a');
+          const button = item.querySelector(':scope > button.dropdown-toggle-btn');
+          if (link) {
+            const textNode = [...link.childNodes].find(node => node.nodeType === Node.TEXT_NODE);
+            if (textNode) textNode.nodeValue = ` ${label} `;
+            else link.insertBefore(document.createTextNode(` ${label} `), link.firstChild);
+            link.title = label;
+          } else if (button) {
+            const icon = button.querySelector('i');
+            button.textContent = ` ${label} `;
+            if (icon) button.appendChild(icon);
+            button.setAttribute('aria-label', label);
+          }
+        });
+      }
       const formatDate = value => {
         if (!value) return '';
         const parsed = new Date(`${value}T00:00:00`);
