@@ -88,7 +88,7 @@ export default function Home() {
     try { return localStorage.getItem("velentra-global-employee-username") || sessionStorage.getItem("velentra-global-employee-username") || "EMP001"; } catch { return "EMP001"; }
   });
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
     setNotice("");
@@ -103,10 +103,21 @@ export default function Home() {
       const normalizedIdentifier = identifier.trim().toUpperCase().replace(/\s+/g, " ");
       const isAdminLogin = ["ADMIN", "ADMIN001", "ADMIN@VELENTRA", "ADMIN@VELENTRAGROUP"].includes(normalizedIdentifier);
       const resolvedRole: RoleId = isAdminLogin ? "admin" : "employee";
-      const isValidPreviewLogin = (resolvedRole === "employee"
-        ? readEmployeeUsernames().has(normalizedIdentifier)
-        : isAdminLogin)
-        && password === "123456";
+      let employeeExists = false;
+      if (resolvedRole === "employee") {
+        try {
+          const response = await fetch(`/api/events/resolve?subdomain=${encodeURIComponent(normalizedIdentifier.toLowerCase())}`, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+          });
+          employeeExists = response.ok;
+        } catch {
+          // Keep the local preview fallback available when the API is offline.
+          employeeExists = readEmployeeUsernames().has(normalizedIdentifier);
+        }
+      }
+      const isValidPreviewLogin = (resolvedRole === "employee" ? employeeExists : isAdminLogin) && password === "123456";
 
       if (!isValidPreviewLogin) {
         setIsSubmitting(false);

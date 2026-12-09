@@ -197,14 +197,20 @@ export default function WebsiteEditor({ eventId, eventTitle, onBack, onHome, onS
     const storageKey = sectionStorageKey(eventId);
     const serialized = JSON.stringify(sections);
     writeStorage(storageKey, sections);
-    void persistServerState(storageKey, eventId || "global", serialized);
-  }, [eventId, sections]);
+    void persistServerState(storageKey, eventId || "global", serialized).catch(error => {
+      console.error("[WebsiteEditor] Failed to save section definitions:", error);
+      onSaved?.("Website sections were kept locally, but the database save failed. Please try again.");
+    });
+  }, [eventId, onSaved, sections]);
   useEffect(() => {
     const storageKey = contentStorageKey(eventId);
     const serialized = JSON.stringify(content);
     writeStorage(storageKey, content);
-    void persistServerState(storageKey, eventId || "global", serialized);
-  }, [eventId, content]);
+    void persistServerState(storageKey, eventId || "global", serialized).catch(error => {
+      console.error("[WebsiteEditor] Failed to save section content:", error);
+      onSaved?.("Website content was kept locally, but the database save failed. Please try again.");
+    });
+  }, [eventId, onSaved, content]);
 
   useEffect(() => {
     const handleExternalSectionSelect = (event: Event) => {

@@ -68,6 +68,7 @@ async function startServer() {
     try {
       const subdomain = typeof req.query.subdomain === "string" ? req.query.subdomain : "";
       const event = await resolveEventBySubdomain(subdomain);
+      setEventApiHeaders(res);
       return event ? res.json({ event }) : res.status(404).json({ error: "Event not found" });
     } catch (error) {
       console.error("[Events] Failed to resolve event:", error);

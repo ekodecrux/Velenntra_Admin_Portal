@@ -5,6 +5,8 @@ import { useLocation, useRoute } from "wouter";
 import EmployeeDashboard from "./EmployeeDashboard";
 import RoleDashboard from "./RoleDashboard";
 
+type EmployeeEvent = { id: string; title: string; valid: boolean };
+
 export default function Workspace() {
   const [, params] = useRoute("/workspace/:role");
   const [, websiteParams] = useRoute("/workspace/:role/website-configuration");
@@ -62,18 +64,47 @@ export default function Workspace() {
     if (requestedRole === "admin") return "ADMIN";
     try { return localStorage.getItem("velentra-signed-in-employee") || sessionStorage.getItem("velentra-signed-in-employee") || localStorage.getItem("velentra-global-employee-username") || sessionStorage.getItem("velentra-global-employee-username") || "EMP001"; } catch { return "EMP001"; }
   })[0];
-  const employeeEvent = useState(() => {
-    if (requestedRole !== "employee") return { id: "global", title: "Global event website" };
-    try {
-      const username = demoUsername;
-      const raw = localStorage.getItem("velentra-admin-events") || sessionStorage.getItem("velentra-admin-events");
-      const events = raw ? JSON.parse(raw) as Array<{ id?: string; title?: string; subdomain?: string }> : [];
-      const match = events.find(event => event.subdomain?.toLowerCase() === username.toLowerCase());
-      return match ? { id: match.id ?? "", title: match.title ?? `${username} event website`, valid: true } : { id: "", title: "Event no longer available", valid: false };
-    } catch { return { id: "", title: "Event no longer available", valid: false }; }
-  })[0];
+  const [employeeEvent, setEmployeeEvent] = useState<EmployeeEvent>(() => requestedRole === "employee"
+    ? { id: "", title: "Loading event…", valid: false }
+    : { id: "global", title: "Global event website", valid: true });
+  const [employeeEventLoading, setEmployeeEventLoading] = useState(requestedRole === "employee");
 
-  if (loading) {
+  useEffect(() => {
+    if (requestedRole !== "employee") {
+      setEmployeeEventLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setEmployeeEventLoading(true);
+    const username = demoUsername.trim().toLowerCase();
+    fetch(`/api/events/resolve?subdomain=${encodeURIComponent(username)}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    }).then(async response => {
+      if (cancelled) return;
+      if (!response.ok) {
+        setEmployeeEvent({ id: "", title: "Event no longer available", valid: false });
+        return;
+      }
+      const payload = await response.json() as { event?: { id?: string; title?: string } };
+      const event = payload.event;
+      if (!event?.id) {
+        setEmployeeEvent({ id: "", title: "Event no longer available", valid: false });
+        return;
+      }
+      setEmployeeEvent({ id: event.id, title: event.title || `${username} event website`, valid: true });
+    }).catch(() => {
+      if (!cancelled) setEmployeeEvent({ id: "", title: "Unable to load event", valid: false });
+    }).finally(() => {
+      if (!cancelled) setEmployeeEventLoading(false);
+    });
+
+    return () => { cancelled = true; };
+  }, [demoUsername, requestedRole]);
+
+  if (loading || employeeEventLoading) {
     return <div className="workspace-state"><div className="button-spinner" /><span>Checking your Velentra session…</span></div>;
   }
 

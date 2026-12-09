@@ -39,8 +39,8 @@ function send(method: "PUT" | "DELETE", payload: Record<string, string>) {
     credentials: "same-origin",
     keepalive: true,
     body: JSON.stringify(payload),
-  }).catch(() => {
-    // localStorage remains the immediate fallback when the API is unavailable.
+  }).then(response => {
+    if (!response.ok) throw new Error(`State ${method} failed (${response.status})`);
   });
 }
 
@@ -53,12 +53,12 @@ export function installServerStateBridge() {
   Storage.prototype.setItem = function(storageKey: string, value: string) {
     setItem.call(this, storageKey, value);
     if (this === window.localStorage && shouldSync(storageKey)) {
-      send("PUT", { storageKey, eventId: eventIdForKey(storageKey), value });
+      void send("PUT", { storageKey, eventId: eventIdForKey(storageKey), value }).catch(error => console.error("[State] Failed to sync localStorage:", error));
     }
   };
   Storage.prototype.removeItem = function(storageKey: string) {
     removeItem.call(this, storageKey);
-    if (this === window.localStorage && shouldSync(storageKey)) send("DELETE", { storageKey });
+    if (this === window.localStorage && shouldSync(storageKey)) void send("DELETE", { storageKey }).catch(error => console.error("[State] Failed to delete state:", error));
   };
   bridgeInstalled = true;
 }
@@ -95,7 +95,7 @@ export async function hydrateServerState() {
     localKeys.forEach(storageKey => {
       if (serverKeys.has(storageKey)) return;
       const value = window.localStorage.getItem(storageKey);
-      if (value !== null) send("PUT", { storageKey, eventId: eventIdForKey(storageKey), value });
+      if (value !== null) void send("PUT", { storageKey, eventId: eventIdForKey(storageKey), value }).catch(error => console.error("[State] Failed to migrate local state:", error));
     });
   } catch {
     // Offline/dev mode continues with the established browser cache.
