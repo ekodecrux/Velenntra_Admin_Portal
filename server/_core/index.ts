@@ -7,9 +7,15 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
-import { deleteAppState, deleteEventById, listAppState, resolveEventBySubdomain, upsertAppState } from "../state";
+import { deleteAppState, deleteEventById, getEventById, listAppState, listEvents, resolveEventBySubdomain, upsertAppState, upsertEvent, type EventRecord } from "../state";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+
+function setEventApiHeaders(res: express.Response) {
+  res.set("Access-Control-Allow-Origin", process.env.EVENTS_PUBLIC_ORIGIN || "*");
+  res.set("Vary", "Origin");
+  res.set("Cache-Control", "no-store");
+}
 
 async function startServer() {
   const app = express();
@@ -65,6 +71,48 @@ async function startServer() {
     } catch (error) {
       console.error("[Events] Failed to resolve event:", error);
       return res.status(500).json({ error: "Unable to resolve event" });
+    }
+  });
+  app.get("/api/events", async (_req, res) => {
+    try {
+      const events = (await listEvents()).filter(event => event.id !== "event-preview");
+      setEventApiHeaders(res);
+      return res.json({ events });
+    } catch (error) {
+      console.error("[Events] Failed to list events:", error);
+      return res.status(500).json({ error: "Unable to list events" });
+    }
+  });
+  app.get("/api/events/:eventId", async (req, res) => {
+    try {
+      const event = await getEventById(String(req.params.eventId || ""));
+      setEventApiHeaders(res);
+      return event ? res.json({ event }) : res.status(404).json({ error: "Event not found" });
+    } catch (error) {
+      console.error("[Events] Failed to load event:", error);
+      return res.status(500).json({ error: "Unable to load event" });
+    }
+  });
+  app.post("/api/events", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const event = { ...body, id: String(body.id || `event-${Date.now()}`) } as EventRecord;
+      const saved = await upsertEvent(event);
+      return res.status(201).json({ event: saved });
+    } catch (error) {
+      console.error("[Events] Failed to create event:", error);
+      return res.status(400).json({ error: error instanceof Error ? error.message : "Unable to create event" });
+    }
+  });
+  app.put("/api/events/:eventId", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const event = { ...body, id: String(req.params.eventId || "") } as EventRecord;
+      const saved = await upsertEvent(event);
+      return res.json({ event: saved });
+    } catch (error) {
+      console.error("[Events] Failed to update event:", error);
+      return res.status(400).json({ error: error instanceof Error ? error.message : "Unable to update event" });
     }
   });
   app.delete("/api/events/:eventId", async (req, res) => {

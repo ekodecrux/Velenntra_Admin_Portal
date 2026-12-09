@@ -274,6 +274,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
         if (imageFile.size > 5 * 1024 * 1024) { setNotice("Event image must be 5 MB or smaller."); return; }
         imageDataUrl = await readFileAsDataUrl(imageFile);
       }
+      if (!editingEvent && !imageDataUrl) { setNotice("Please upload an image for this event."); return; }
       const event: EventRecord = { id: editingEvent?.id ?? `event-${Date.now()}`, title, startDate, endDate, venue, eventStatus, subdomain, domain, websiteStatus, imageDataUrl };
       if (!editingEvent) cloneDefaultWebsiteToEvent(event.id);
       try { sessionStorage.setItem("velentra-global-employee-username", subdomain); localStorage.setItem("velentra-global-employee-username", subdomain); } catch { /* Preview storage can be unavailable. */ }
@@ -424,7 +425,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
 
 function FieldControl({ activeId, field, initialValue }: { activeId: string; field: string; initialValue?: string }) {
   const normalized = field.toLowerCase();
-  if (activeId === "create-event" && field === "Event image") return <div className="employee-upload-control"><input name={field} type="file" accept="image/*" />{initialValue ? <img src={initialValue} alt="Current event" className="employee-upload-preview" /> : <small className="employee-form-help">Optional image, maximum 5 MB. It will be stored with the event in the database.</small>}</div>;
+  if (activeId === "create-event" && field === "Event image") return <div className="employee-upload-control"><input name={field} type="file" accept="image/*" required={!initialValue} />{initialValue ? <img src={initialValue} alt="Current event" className="employee-upload-preview" /> : <small className="employee-form-help">Required for new events. Maximum 5 MB. It will be stored with the event in the database.</small>}</div>;
   if (normalized.includes("date")) return <input name={field} type="date" defaultValue={initialValue} required />;
   if (normalized.includes("image") || normalized.includes("logo") || normalized.includes("url") || normalized.includes("links")) return <input name={field} type="url" placeholder={`Add ${normalized}`} defaultValue={initialValue} />;
   if (activeId === "add-employee" && field === "Contact number") return <input name={field} type="tel" placeholder="Add contact number" defaultValue={initialValue} />;
