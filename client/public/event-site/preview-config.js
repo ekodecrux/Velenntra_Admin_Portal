@@ -594,9 +594,13 @@
   const boot = async () => {
     await hydrateServerState();
     apply();
+    // The imported template can finish a late DOM pass after DOMContentLoaded.
+    // Re-apply event state once the final template nodes are available.
+    window.setTimeout(apply, 250);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+  window.addEventListener('load', () => window.setTimeout(apply, 0));
   window.addEventListener('message', async event => { if (event.data?.type === 'velentra-session-sync' || event.data?.type === 'velentra-config-sync') { await hydrateServerState(); apply(); } });
   window.addEventListener('storage', event => { if (event.key && (event.key.includes('velentra-testimonials-') || event.key.includes('velentra-conference-sessions-') || event.key.includes('velentra-gallery-') || event.key.includes('velentra-video-reviews-') || event.key.includes('velentra-section-content-') || event.key.includes('velentra-managed-media-'))) apply(); });
 })();
