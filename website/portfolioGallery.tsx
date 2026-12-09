@@ -24,7 +24,7 @@ type PortfolioGalleryProps = {
 };
 
 function eventsEndpoint(apiBaseUrl?: string) {
-  const configuredOrigin = apiBaseUrl ?? process.env.NEXT_PUBLIC_EVENTS_API_URL ?? "";
+  const configuredOrigin = apiBaseUrl ?? process.env.NEXT_PUBLIC_EVENTS_API_URL ?? "https://velentraconferences.com";
   return configuredOrigin
     ? `${configuredOrigin.replace(/\/$/, "")}/api/events`
     : "/api/events";
@@ -35,7 +35,7 @@ function imageSource(event: EventRecord, apiBaseUrl?: string) {
   if (event.imageUrl) return event.imageUrl;
   if (!event.imagePath) return "";
   if (/^https?:\/\//i.test(event.imagePath)) return event.imagePath;
-  const configuredOrigin = apiBaseUrl ?? process.env.NEXT_PUBLIC_EVENTS_API_URL ?? "";
+  const configuredOrigin = apiBaseUrl ?? process.env.NEXT_PUBLIC_EVENTS_API_URL ?? "https://velentraconferences.com";
   return configuredOrigin
     ? `${configuredOrigin.replace(/\/$/, "")}/${event.imagePath.replace(/^\//, "")}`
     : event.imagePath;
