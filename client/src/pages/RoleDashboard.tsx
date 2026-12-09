@@ -174,7 +174,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
   });
   const [eventRows, setEventRows] = useState<EventRecord[]>(() => {
     try {
-      const stored = sessionStorage.getItem("velentra-admin-events") ?? localStorage.getItem("velentra-admin-events");
+      const stored = localStorage.getItem("velentra-admin-events") ?? sessionStorage.getItem("velentra-admin-events");
       if (stored) return JSON.parse(stored) as EventRecord[];
     } catch { /* Preview storage can be unavailable. */ }
     return [{ id: "event-preview", title: "All Events workspace", startDate: "—", endDate: "—", venue: "Preview venue", eventStatus: "Draft", subdomain: "event-preview", domain: "velentra.events", websiteStatus: "On hold" }];

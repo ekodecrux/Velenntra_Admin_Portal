@@ -46,6 +46,14 @@ function eventWebsiteUrl(event: EventRecord) {
   return `https://${event.subdomain}.${event.domain}`;
 }
 
+function formatEventDate(value?: string) {
+  if (!value || value === "—") return "";
+  const parsed = new Date(`${value}T00:00:00`);
+  return Number.isNaN(parsed.getTime())
+    ? value
+    : parsed.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+}
+
 export default function PortfolioGallery({ layout = "grid", apiBaseUrl }: PortfolioGalleryProps) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,6 +112,13 @@ export default function PortfolioGallery({ layout = "grid", apiBaseUrl }: Portfo
                   <div className="portfolio-card__body">
                     <span className="portfolio-card__kicker">PAST CONFERENCE</span>
                     <h3>{event.title}</h3>
+                    {event.startDate || event.endDate ? (
+                      <p className="portfolio-card__dates">
+                        {event.startDate ? <><strong>Start:</strong> {formatEventDate(event.startDate)}</> : null}
+                        {event.startDate && event.endDate ? <br /> : null}
+                        {event.endDate ? <><strong>End:</strong> {formatEventDate(event.endDate)}</> : null}
+                      </p>
+                    ) : null}
                     {event.venue ? <p>{event.venue}</p> : null}
                     {href !== "#" ? <a className="button button--small" href={href} target="_blank" rel="noopener noreferrer">Visit</a> : null}
                   </div>
