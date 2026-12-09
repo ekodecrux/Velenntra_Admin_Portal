@@ -136,7 +136,12 @@
         const registryRaw = localStorage.getItem('velentra-admin-events') || sessionStorage.getItem('velentra-admin-events');
         let eventExists = false;
         try { eventExists = (registryRaw ? JSON.parse(registryRaw) : []).some(item => item?.id === eventId); } catch { eventExists = false; }
-        if (!eventExists) {
+        // A public subdomain does not necessarily have the admin registry in
+        // its browser storage. The server-injected event ID and the freshly
+        // hydrated /api/state response are authoritative for live subdomains;
+        // only reject an event when a registry is present and explicitly
+        // proves that this event was deleted.
+        if (registryRaw && !eventExists) {
           document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:32px;background:#f4f8fc;color:#173b5a;font-family:Arial,sans-serif;text-align:center"><div><h1 style="margin:0 0 10px">Event website unavailable</h1><p style="margin:0">This event has been deleted or is no longer published.</p></div></main>';
           return;
         }
