@@ -276,6 +276,17 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
       }
       if (!editingEvent && !imageDataUrl) { setNotice("Please upload an image for this event."); return; }
       const event: EventRecord = { id: editingEvent?.id ?? `event-${Date.now()}`, title, startDate, endDate, venue, eventStatus, subdomain, domain, websiteStatus, imageDataUrl };
+      const localPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      try {
+        const response = await fetch(editingEvent ? `/api/events/${encodeURIComponent(event.id)}` : "/api/events", { method: editingEvent ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(event) });
+        if (!response.ok && !localPreview) {
+          const payload = await response.json().catch(() => ({})) as { error?: string };
+          setNotice(payload.error || "The event could not be saved to the production database.");
+          return;
+        }
+      } catch {
+        if (!localPreview) { setNotice("The event API is unavailable. The event was not saved."); return; }
+      }
       if (!editingEvent) cloneDefaultWebsiteToEvent(event.id);
       try { sessionStorage.setItem("velentra-global-employee-username", subdomain); localStorage.setItem("velentra-global-employee-username", subdomain); } catch { /* Preview storage can be unavailable. */ }
       setGlobalEmployeeUsername(subdomain);
