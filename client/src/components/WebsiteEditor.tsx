@@ -1,5 +1,6 @@
 import { ArrowLeft, Check, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type SyntheticEvent } from "react";
+import { persistServerState } from "@/lib/serverState";
 
 const defaultSections = [
   { id: "logo", name: "Logo & Branding", summary: "Logo, favicon, brand name", status: "Published" },
@@ -192,8 +193,18 @@ export default function WebsiteEditor({ eventId, eventTitle, onBack, onHome, onS
   const [showSectionEditor, setShowSectionEditor] = useState(Boolean(initialSectionId));
   const [newSectionType, setNewSectionType] = useState("Video Testimonials");
   const selected = sections.find(section => section.id === selectedId) ?? sections[0];
-  useEffect(() => { writeStorage(sectionStorageKey(eventId), sections); }, [eventId, sections]);
-  useEffect(() => { writeStorage(contentStorageKey(eventId), content); }, [eventId, content]);
+  useEffect(() => {
+    const storageKey = sectionStorageKey(eventId);
+    const serialized = JSON.stringify(sections);
+    writeStorage(storageKey, sections);
+    void persistServerState(storageKey, eventId || "global", serialized);
+  }, [eventId, sections]);
+  useEffect(() => {
+    const storageKey = contentStorageKey(eventId);
+    const serialized = JSON.stringify(content);
+    writeStorage(storageKey, content);
+    void persistServerState(storageKey, eventId || "global", serialized);
+  }, [eventId, content]);
 
   useEffect(() => {
     const handleExternalSectionSelect = (event: Event) => {
