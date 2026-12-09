@@ -31,7 +31,8 @@ async function startServer() {
       const rows = requestedEventId === "all"
         ? await listAppState()
         : requestedEventId
-        ? [...await listAppState("global"), ...await listAppState(requestedEventId)].filter((row, index, all) => all.findIndex(candidate => candidate.storageKey === row.storageKey) === index)
+        // Event rows must win over the global template for the same key.
+        ? [...await listAppState(requestedEventId), ...await listAppState("global")].filter((row, index, all) => all.findIndex(candidate => candidate.storageKey === row.storageKey) === index)
         : await listAppState("global");
       res.set("Cache-Control", "no-store").json({ rows });
     } catch (error) {

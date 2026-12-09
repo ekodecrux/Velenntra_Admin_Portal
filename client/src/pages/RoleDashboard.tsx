@@ -30,6 +30,7 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { WorkspaceHeader, WorkspaceFooter } from "@/components/WorkspaceChrome";
 import WebsiteEditor from "@/components/WebsiteEditor";
+import { persistServerState } from "@/lib/serverState";
 
 type RoleKey = "admin";
 type ViewKind = "dashboard" | "list" | "form" | "settings";
@@ -299,6 +300,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
     if (["add-banner", "add-past-conference-info", "add-media-partner"].includes(active.id)) {
       const valuesObject = Object.fromEntries(Array.from(values.entries()).map(([key, value]) => [key, String(value)]));
       const listId = active.id === "add-banner" ? "banner-images" : active.id === "add-past-conference-info" ? "past-conference-info" : "media-partner";
+      const eventId = websiteEditEvent?.id ?? "global";
       const title = valuesObject["Banner title"] || valuesObject["Conference year"] || valuesObject["Partner name"] || "Untitled record";
       const row = { title, status: valuesObject.Status || "Published", meta: valuesObject["Image URL"] || valuesObject["Feature image URL"] || valuesObject["Website URL"] || "Just now", note: "Managed website record" };
       try {
@@ -312,13 +314,24 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
         const content = JSON.parse(localStorage.getItem(sectionKey) || sessionStorage.getItem(sectionKey) || "{}");
         content[listId === "banner-images" ? "hero" : listId === "past-conference-info" ? "past-conference" : "media-partner"] = listId === "banner-images" ? { title, imageUrl: valuesObject["Image URL"] || "", altText: valuesObject["Alt text"] || title, status: row.status } : listId === "past-conference-info" ? { conferenceYear: valuesObject["Conference year"] || title, body: valuesObject["Conference report"] || "", imageUrl: valuesObject["Feature image URL"] || "", programUrl: valuesObject["Final program URL"] || "", galleryUrl: valuesObject["Past gallery URL"] || "", status: row.status } : { partnerName: valuesObject["Partner name"] || title, partnerUrl: valuesObject["Website URL"] || "", partnerLogoUrl: valuesObject["Logo URL"] || "", status: row.status };
         const serialized = JSON.stringify(content); localStorage.setItem(sectionKey, serialized); sessionStorage.setItem(sectionKey, serialized);
+        const managedKey = `velentra-managed-media-${eventId}`;
+        const managedRaw = localStorage.getItem(managedKey) || sessionStorage.getItem(managedKey) || "{}";
+        const managed = JSON.parse(managedRaw) as Record<string, unknown>;
+        const managedRows = Array.isArray(managed[listId]) ? managed[listId] as unknown[] : [];
+        managed[listId] = [...managedRows, { ...row, details: valuesObject }];
+        const managedSerialized = JSON.stringify(managed);
+        localStorage.setItem(managedKey, managedSerialized); sessionStorage.setItem(managedKey, managedSerialized);
+        await Promise.all([persistServerState(sectionKey, eventId, serialized), persistServerState(managedKey, eventId, managedSerialized)]);
       } catch { /* Preview storage may be unavailable. */ }
       setActiveId(listId); setNotice(`${title} saved and linked to the website.`); return;
     }
     if (active.id === "website-editor") {
       const websiteValues = Object.fromEntries(Array.from(values.entries()).map(([key, value]) => [key, String(value)]));
       const eventId = websiteEditEvent?.id ?? "global";
-      try { sessionStorage.setItem(`velentra-site-config-${eventId}`, JSON.stringify(websiteValues)); } catch { /* Preview storage can be unavailable. */ }
+      const storageKey = `velentra-site-config-${eventId}`;
+      const serialized = JSON.stringify(websiteValues);
+      try { sessionStorage.setItem(storageKey, serialized); localStorage.setItem(storageKey, serialized); } catch { /* Preview storage can be unavailable. */ }
+      await persistServerState(storageKey, eventId, serialized);
       setNotice(`Website content for ${websiteEditEvent?.title ?? "the global event template"} saved for Admin and Employee access.`);
       setActiveId("all-events");
       return;

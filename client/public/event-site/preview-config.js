@@ -324,7 +324,9 @@
         const push = value => { if (!value) return; if (Array.isArray(value)) value.forEach(push); else if (value.items) push(value.items); else candidates.push(normalize(value)); };
         // Banner and media-partner rows are managed independently below; never let a new Add record overwrite the original section record.
         if (!['banner', 'media'].includes(kind)) push(sectionValues[sectionId]);
-        try { push(JSON.parse(localStorage.getItem(`velentra-admin-media-${listId}`) || sessionStorage.getItem(`velentra-admin-media-${listId}`) || 'null')); } catch {}
+        if (eventId === 'global') {
+          try { push(JSON.parse(localStorage.getItem(`velentra-admin-media-${listId}`) || sessionStorage.getItem(`velentra-admin-media-${listId}`) || 'null')); } catch {}
+        }
         try {
           const managed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId}`) || sessionStorage.getItem(`velentra-managed-media-${eventId}`) || '{}');
           push(managed[listId]);
@@ -548,8 +550,14 @@
       const response = await fetch(`/api/state?eventId=${encodeURIComponent(scopedEventId)}`, { credentials: 'same-origin', cache: 'no-store' });
       if (response.ok) {
         const payload = await response.json();
-        (Array.isArray(payload.rows) ? payload.rows : []).forEach(row => {
-          if (row?.storageKey && typeof row.value === 'string') localStorage.setItem(row.storageKey, row.value);
+        const rows = Array.isArray(payload.rows) ? payload.rows : [];
+        // The API returns event rows before global rows. Keep the first value
+        // for a key so a stale global template cannot overwrite event content.
+        const appliedKeys = new Set();
+        rows.forEach(row => {
+          if (!row?.storageKey || typeof row.value !== 'string' || appliedKeys.has(row.storageKey)) return;
+          appliedKeys.add(row.storageKey);
+          localStorage.setItem(row.storageKey, row.value);
         });
       }
     } catch (_) {
