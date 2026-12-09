@@ -251,9 +251,14 @@ export default function WebsiteEditor({ eventId, eventTitle, onBack, onHome, onS
     event.preventDefault();
     if (!targetSection) return;
     const values = new FormData(event.currentTarget);
-    const nextContent: SectionContent = { status: String(values.get("status") || "Draft") };
-    popupFields(targetSection).forEach(field => { if (field.type !== "file") nextContent[field.name] = String(values.get(field.name) || ""); });
-    if (targetField) scopedPopupFields(targetSection, targetField).forEach(field => { if (field.type !== "file") nextContent[field.name] = String(values.get(field.name) || ""); });
+    const fields = targetField ? scopedPopupFields(targetSection, targetField) : popupFields(targetSection);
+    const nextContent: SectionContent = {};
+    fields.forEach(field => {
+      // A partial editor only submits its own controls. Do not write empty
+      // values for the other fields in the same website section.
+      if (field.type !== "file" && values.has(field.name)) nextContent[field.name] = String(values.get(field.name) ?? "");
+    });
+    if (values.has("status")) nextContent.status = String(values.get("status") ?? "");
     setContent(current => ({ ...current, [targetSection.id]: { ...(current[targetSection.id] ?? {}), ...nextContent } }));
     setSections(current => current.map(section => section.id === targetSection.id ? { ...section, status: nextContent.status || section.status } : section));
     setEditingSection(null);
