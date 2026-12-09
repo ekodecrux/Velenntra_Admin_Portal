@@ -567,8 +567,8 @@
       // The bundled template came from another conference host. Keep every
       // internal conference page on the current Velentra root/subdomain.
       normalizeInternalLinks();
-    } catch (_) {
-      // Preview content is optional and should never block the imported site.
+    } catch (error) {
+      console.error('[Velentra] Failed to apply event configuration:', error);
     }
   };
   const hydrateServerState = async () => {
