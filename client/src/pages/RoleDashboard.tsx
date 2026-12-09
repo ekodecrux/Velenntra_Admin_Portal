@@ -200,6 +200,19 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
   });
   useEffect(() => { try { sessionStorage.setItem("velentra-admin-employees", JSON.stringify(employeeRows)); } catch { /* Preview storage can be unavailable in restricted browsers. */ } }, [employeeRows]);
   useEffect(() => { try { sessionStorage.setItem("velentra-admin-events", JSON.stringify(eventRows)); localStorage.setItem("velentra-admin-events", JSON.stringify(eventRows)); } catch { /* Preview storage can be unavailable. */ } }, [eventRows]);
+  useEffect(() => {
+    if (role !== "admin") return;
+    let cancelled = false;
+    fetch("/api/events", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
+      .then(async response => {
+        if (!response.ok) throw new Error(`Event registry request failed (${response.status})`);
+        const payload = await response.json() as { events?: EventRecord[] };
+        if (cancelled || !Array.isArray(payload.events)) return;
+        setEventRows(payload.events);
+      })
+      .catch(error => console.error("[Admin] Failed to load events from production:", error));
+    return () => { cancelled = true; };
+  }, [role]);
   const allFeatures = config.sections.flatMap(section => section.items);
   const active = allFeatures.find(item => item.id === activeId) ?? allFeatures[0];
   const websiteSectionDetails: Record<string, { name: string; fields: string[] }> = {
@@ -284,6 +297,7 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
       if (!editingEvent && !imageDataUrl) { setNotice("Please upload an image for this event."); return; }
       const event: EventRecord = { id: editingEvent?.id ?? `event-${Date.now()}`, title, startDate, endDate, venue, eventStatus, subdomain, domain, websiteStatus, imageDataUrl };
       const localPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      let savedEvent = event;
       try {
         const response = await fetch(editingEvent ? `/api/events/${encodeURIComponent(event.id)}` : "/api/events", { method: editingEvent ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(event) });
         if (!response.ok && !localPreview) {
@@ -291,13 +305,17 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
           setNotice(payload.error || "The event could not be saved to the production database.");
           return;
         }
+        if (response.ok) {
+          const payload = await response.json().catch(() => ({})) as { event?: EventRecord };
+          if (payload.event?.id) savedEvent = payload.event;
+        }
       } catch {
         if (!localPreview) { setNotice("The event API is unavailable. The event was not saved."); return; }
       }
-      if (!editingEvent) cloneDefaultWebsiteToEvent(event.id);
-      try { sessionStorage.setItem("velentra-global-employee-username", subdomain); localStorage.setItem("velentra-global-employee-username", subdomain); } catch { /* Preview storage can be unavailable. */ }
-      setGlobalEmployeeUsername(subdomain);
-      setEventRows(current => editingEvent ? current.map(item => item.id === editingEvent.id ? event : item) : [...current, event]);
+      if (!editingEvent) cloneDefaultWebsiteToEvent(savedEvent.id);
+      try { sessionStorage.setItem("velentra-global-employee-username", savedEvent.subdomain ?? subdomain); localStorage.setItem("velentra-global-employee-username", savedEvent.subdomain ?? subdomain); } catch { /* Preview storage may be unavailable. */ }
+      setGlobalEmployeeUsername(savedEvent.subdomain ?? subdomain);
+      setEventRows(current => editingEvent ? current.map(item => item.id === editingEvent.id ? savedEvent : item) : [...current, savedEvent]);
       setEditingEvent(null);
       setActiveId("all-events");
       setNotice(`${editingEvent ? title + " updated" : title + " created"} on ${domain}. Global Employee login: ${subdomain} / 123456`);
