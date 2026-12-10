@@ -611,6 +611,12 @@
           if (!row?.storageKey || typeof row.value !== 'string' || appliedKeys.has(row.storageKey)) return;
           appliedKeys.add(row.storageKey);
           localStorage.setItem(row.storageKey, row.value);
+          // A prior portal visit may have left an older event row in
+          // sessionStorage. Keep the Header Section in sync in both scopes so
+          // a refresh cannot resurrect an old uploaded image or field value.
+          if (row.storageKey === `velentra-section-content-${scopedEventId}`) {
+            sessionStorage.setItem(row.storageKey, row.value);
+          }
         });
       }
     } catch (_) {
