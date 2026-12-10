@@ -23,6 +23,8 @@
           .banner-arrows .owl-stage-outer, .banner-arrows .owl-stage { height: auto !important; min-height: 240px !important; }
           .banner-arrows .owl-item.active { display: block !important; visibility: visible !important; opacity: 1 !important; height: auto !important; min-height: 240px !important; }
           .banner-arrows .owl-item.active .owl-bg-img, .banner-arrows .owl-item.active img { display: block !important; visibility: visible !important; opacity: 1 !important; }
+          #header .top-logo, .top-header .top-logo { display: block; width: auto !important; max-width: 100% !important; height: auto !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; }
+          #header .logo, .top-header .logo { overflow: hidden; display: flex; align-items: center; justify-content: center; }
           .velentra-media-carousel { position: relative; display: flex !important; justify-content: center !important; overflow: hidden; width: 100%; }
           .velentra-media-track { display: flex; justify-content: center; gap: 24px; width: 100%; transition: transform .65s ease; }
           .velentra-media-card { flex: 0 0 calc((100% - 48px) / 3); min-width: 0; text-align: center; }
@@ -184,6 +186,15 @@
       }
       if (values.logoUrl && logo) logo.src = values.logoUrl;
       if (values.conferenceLogoUrl && logo) logo.src = values.conferenceLogoUrl;
+      if (logo) {
+        logo.style.width = 'auto';
+        logo.style.height = 'auto';
+        logo.style.maxWidth = '100%';
+        logo.style.maxHeight = '100%';
+        logo.style.objectFit = 'contain';
+        logo.style.objectPosition = 'center';
+        logo.style.display = 'block';
+      }
       if (values.title && heading) heading.textContent = values.title;
       if (values.heading && heading) heading.textContent = values.heading;
       if (values.subtitle && subtitle) subtitle.textContent = values.subtitle;
@@ -230,26 +241,22 @@
       if ((dateRange || values.venue) && dateBar) dateBar.textContent = `${dateRange}${dateRange && values.venue ? ' | ' : ''}${values.venue || ''}`;
       const hotelAddress = document.querySelector('.top-header .top-add-text-1');
       if ((values.hotel || values.address) && hotelAddress) hotelAddress.innerHTML = [values.hotel, values.address].filter(Boolean).join('<br>');
-      if (values.aboutImageUrl) {
-        let aboutImage = document.querySelector('#about img, [id*="about"] img, .about-box img');
-        if (!aboutImage) {
-          const aboutBox = document.querySelector('.about-box');
-          if (aboutBox) {
-            aboutImage = document.createElement('img');
-            aboutImage.className = 'velentra-about-image';
-            aboutImage.alt = values.heading || 'About the conference';
-            aboutImage.loading = 'lazy';
-            aboutBox.insertBefore(aboutImage, aboutBox.firstChild);
-          }
-        }
-        if (aboutImage) {
-          aboutImage.src = values.aboutImageUrl;
-          aboutImage.style.display = 'block';
-          aboutImage.style.width = '100%';
-          aboutImage.style.maxHeight = '360px';
-          aboutImage.style.objectFit = 'cover';
-          aboutImage.style.marginBottom = '20px';
-        }
+      const aboutBox = document.querySelector('.about-box');
+      aboutBox?.querySelectorAll('img, .velentra-about-image').forEach(image => image.remove());
+      const aboutHeading = aboutBox?.querySelector('.heading h3');
+      const configuredAboutHeading = values.aboutHeading || values['About Heading'];
+      if (configuredAboutHeading && aboutHeading) aboutHeading.textContent = configuredAboutHeading;
+      const configuredAboutContent = values.aboutContent || values['About Content'];
+      if (configuredAboutContent && aboutBox) {
+        const existingParagraphs = [...aboutBox.querySelectorAll(':scope > p')];
+        const paragraphs = String(configuredAboutContent).split(/\n\s*\n/).map(value => value.trim()).filter(Boolean);
+        existingParagraphs.forEach(paragraph => paragraph.remove());
+        paragraphs.forEach(text => {
+          const paragraph = document.createElement('p');
+          paragraph.style.textAlign = 'justify';
+          paragraph.textContent = text;
+          aboutBox.appendChild(paragraph);
+        });
       }
       if (values.bottomBarColor && dateBar) dateBar.style.backgroundColor = values.bottomBarColor;
       const editableFooterAddress = document.querySelector('#footer .footer-organizer-sec .org-add, .footer-address, footer address, footer .address');

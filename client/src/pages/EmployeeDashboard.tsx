@@ -332,7 +332,7 @@ const fieldSpecs: Record<string, FieldSpec[]> = {
   "add-testimonial": [{ label: "Name" }, { label: "Image", type: "file" }, { label: "Designation" }, { label: "Comment", type: "textarea" }, { label: "Status", type: "select", options: ["Active", "Inactive", "Deleted"] }],
   "add-video-testimonial": [{ label: "Name" }, { label: "Video URL", type: "url" }, { label: "Status", type: "select", options: ["Active", "Inactive"] }],
   "add-home-tab": [{ label: "Title" }, { label: "Content", type: "textarea" }],
-  "header-section": ["Top Header", "Heading", "Start Date", "End Date", "Venue", "Hotel", "Address", "About Conference Image", "Home Page Title", "Home Page Description", "Home Page Keywords", "Abstract Submission Page Title", "Abstract Submission Page Description", "Abstract Submission Page Keywords", "Brochure Page Title", "Brochure Page Description", "Brochure Page Keywords", "Registration Page Title", "Registration Page Description", "Registration Page Keywords", "Organizing Committee Page Title", "Organizing Committee Page Description", "Organizing Committee Page Keywords", "Sessions Page Title", "Sessions Page Description", "Sessions Page Keywords", "Venue Page Title", "Venue Page Description", "Venue Page Keywords"].map(label => ({ label, type: label.includes("Date") ? "date" as const : label.includes("Description") || label.includes("Keywords") || label.includes("Header") || label.includes("Heading") || label === "Address" ? "textarea" as const : label.includes("Image") ? "file" as const : "text" as const })),
+  "header-section": ["Top Header", "Heading", "Start Date", "End Date", "Venue", "Hotel", "Address", "About Heading", "About Content", "About Conference Image", "Home Page Title", "Home Page Description", "Home Page Keywords", "Abstract Submission Page Title", "Abstract Submission Page Description", "Abstract Submission Page Keywords", "Brochure Page Title", "Brochure Page Description", "Brochure Page Keywords", "Registration Page Title", "Registration Page Description", "Registration Page Keywords", "Organizing Committee Page Title", "Organizing Committee Page Description", "Organizing Committee Page Keywords", "Sessions Page Title", "Sessions Page Description", "Sessions Page Keywords", "Venue Page Title", "Venue Page Description", "Venue Page Keywords"].map(label => ({ label, type: label.includes("Date") ? "date" as const : label.includes("Description") || label.includes("Keywords") || label.includes("Header") || label.includes("Heading") || label === "Address" || label === "About Content" ? "textarea" as const : label.includes("Image") ? "file" as const : "text" as const })),
   "footer-section": ["Address", "For Program Enquiry", "General Queries", "Sponsors/Exhibitions", "Phone Number", "Whatsapp Number", "Website Link", "Conference Short Name", "Conference Theme", "Facebook Link", "Twitter Link", "Youtube Link", "LinkedIn Link", "Instagram Link", "Blog"].map(label => ({ label, type: label.includes("Enquiry") || label.includes("Queries") || label.includes("Exhibitions") ? "email" as const : label.includes("Link") || label === "Blog" ? "url" as const : "text" as const })),
   "theme-settings": [{ label: "Theme Color", type: "color" }, { label: "Accent Color", type: "color" }, { label: "Conference Logo", type: "file" }, { label: "Conference Logo Alt Text" }, { label: "Conference Logo Title" }, { label: "Upload Theme Banner", type: "file" }],
   "website-editor": ["Website title", "Hero subtitle", "Start date", "End date", "Venue", "Header logo URL", "Hero banner URL", "About copy", "Gallery image URLs", "Media partner logo URLs", "Navigation links", "Footer address", "Contact email", "Primary color", "Accent color", "Website status"].map(label => ({ label, type: label.includes("date") ? "date" as const : label.includes("copy") || label.includes("description") || label.includes("links") ? "textarea" as const : label.includes("URL") || label.includes("color") ? "url" as const : "text" as const })),
@@ -353,7 +353,7 @@ const fieldSpecs: Record<string, FieldSpec[]> = {
 
 const formActionLabels: Record<string, string> = { "add-scientific-session": "Save session", "unsubscribe-emails": "Add Unsubscribe Email", "website-editor": "Save Website", "header-section": "Update", "footer-section": "Update", "theme-settings": "Update", "conference-credits": "Update", prices: "Submit", "registration-dates": "Update", "default-currency": "Submit", "accommodation-prices": "Submit", "buttons-list": "Submit", "add-event": "Add", "add-session": "Submit", "add-testimonial": "Add", "add-video-testimonial": "Submit", "add-home-tab": "Add" };
 const siteSettingsAliases: Record<string, Record<string, string>> = {
-  "header-section": { "Top Header": "topHeader", Heading: "heading", "Start Date": "startDate", "End Date": "endDate", Venue: "venue", Hotel: "hotel", Address: "address", "About Conference Image": "aboutImageUrl" },
+  "header-section": { "Top Header": "topHeader", Heading: "heading", "Start Date": "startDate", "End Date": "endDate", Venue: "venue", Hotel: "hotel", Address: "address", "About Heading": "aboutHeading", "About Content": "aboutContent", "About Conference Image": "aboutImageUrl" },
   "footer-section": { Address: "footerAddress", "For Program Enquiry": "email1", "General Queries": "email2", "Sponsors/Exhibitions": "email3", "Phone Number": "phone", "Whatsapp Number": "whatsapp", "Website Link": "websiteUrl", "Conference Short Name": "confShortname", "Conference Theme": "theme", "Facebook Link": "facebook", "Twitter Link": "twitter", "Youtube Link": "youtube", "LinkedIn Link": "linkedin", "Instagram Link": "instagram", Blog: "blog" },
   "theme-settings": { "Theme Color": "themeColor", "Accent Color": "accentColor", "Conference Logo": "conferenceLogoUrl", "Conference Logo Alt Text": "conferenceLogoAlt", "Conference Logo Title": "conferenceLogoTitle", "Upload Theme Banner": "themeBannerUrl" },
   "conference-credits": { "Credit Name": "creditName", Details: "creditDetails", "Credit Badge": "creditBadgeUrl" },
@@ -562,7 +562,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     "conference-sessions": { name: "Conference Sessions", fields: ["Session title", "Session date", "Start time", "End time", "Room / venue", "Speakers", "Status"] },
     "buttons-list": { name: "Buttons List", fields: ["Button label", "Button URL", "Button style", "Button color", "Status"] },
     "home-tabs": { name: "Home Tabs", fields: ["Tab 1 title", "Tab 1 content", "Tab 2 title", "Tab 2 content", "Tab image URL", "Upload tab image"] },
-    "header-section": { name: "Header Section", fields: ["Top Header", "Heading", "Start Date", "End Date", "Venue", "Hotel", "Address", "Upload About Conference Image"] },
+  "header-section": { name: "Header Section", fields: ["Top Header", "Heading", "Start Date", "End Date", "Venue", "Hotel", "Address", "About Heading", "About Content", "Upload About Conference Image"] },
     "footer-section": { name: "Footer Section", fields: ["Address", "For Program Enquiry", "General Queries", "Sponsors/Exhibitions", "Phone Number", "Whatsapp Number", "Website Link", "Conference Short Name", "Conference Theme", "Facebook Link", "Twitter Link", "Youtube Link", "LinkedIn Link", "Instagram Link", "Blog"] },
     "theme-settings": { name: "Theme Settings", fields: ["Theme Color", "Accent Color", "Conference Logo", "Conference Logo Alt Text", "Conference Logo Title", "Upload Theme Banner"] },
     "conference-credits": { name: "Conference Credits", fields: ["Credit Name", "Details", "Credit Badge"] },
@@ -583,6 +583,23 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   };
 
   const siteSettingsIds = ["header-section", "footer-section", "theme-settings", "conference-credits"];
+  const [serverSectionContent, setServerSectionContent] = useState<Record<string, Record<string, string>>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const key = `velentra-section-content-${eventId || "global"}`;
+    fetch(`/api/state?eventId=${encodeURIComponent(eventId || "global")}`, { credentials: "same-origin", cache: "no-store" })
+      .then(response => response.ok ? response.json() as Promise<{ rows?: Array<{ storageKey?: string; value?: string }> }> : Promise.reject(new Error("state request failed")))
+      .then(payload => {
+        if (cancelled) return;
+        const row = (payload.rows || []).find(item => item.storageKey === key && typeof item.value === "string");
+        if (!row?.value) return;
+        const parsed = JSON.parse(row.value) as Record<string, Record<string, string>>;
+        setServerSectionContent(parsed);
+        try { localStorage.setItem(key, row.value); sessionStorage.setItem(key, row.value); } catch { /* Storage can be unavailable in embedded previews. */ }
+      })
+      .catch(() => { /* Keep the local preview available when the API is offline. */ });
+    return () => { cancelled = true; };
+  }, [eventId]);
   const readSiteSettingsValues = (id: string) => {
     const defaults: Record<string, Record<string, string>> = {
       "header-section": { "Heading": eventTitle || "", "Start Date": "", "End Date": "", Venue: "", Hotel: "", Address: "" },
@@ -593,7 +610,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     try {
       const key = `velentra-section-content-${eventId || "global"}`;
       const raw = localStorage.getItem(key) || sessionStorage.getItem(key) || "{}";
-      const content = JSON.parse(raw) as Record<string, Record<string, string>>;
+      const content = Object.keys(serverSectionContent).length ? serverSectionContent : JSON.parse(raw) as Record<string, Record<string, string>>;
       const sectionKey = ({ "header-section": "header", "footer-section": "footer", "theme-settings": "theme", "conference-credits": "conference-credits" } as Record<string, string>)[id] || id;
       const fallbackKeys = ({ "header-section": ["header-section", "header"], "footer-section": ["footer-section", "footer"], "theme-settings": ["theme-settings", "theme"], "conference-credits": ["conference-credits"] } as Record<string, string[]>)[id] || [sectionKey, id];
       const storedSection = Object.assign({}, ...fallbackKeys.map(candidate => content[candidate] || {}));
@@ -617,6 +634,11 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     setWebsiteSelectedSection(id);
     selectFeature(id);
   };
+  useEffect(() => {
+    if (websiteSelectedSection && siteSettingsIds.includes(websiteSelectedSection) && Object.keys(serverSectionContent).length) {
+      setFormValues(readSiteSettingsValues(websiteSelectedSection));
+    }
+  }, [serverSectionContent]);
   const selectFeature = (id: string) => {
     const parent = sections.find(section => section.items.some(feature => feature.id === id));
     if (parent) {
@@ -821,6 +843,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
         // PUT for the same row and making image saves intermittently fail.
         sessionStorage.setItem(key, serialized);
         await persistServerState(key, eventId || "global", serialized);
+        setServerSectionContent(JSON.parse(serialized));
         document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
         setNotice(`${active.label} updated successfully.`);
       } catch {
