@@ -7,7 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Workspace from "./pages/Workspace";
 import { hydrateServerState, installServerStateBridge } from "./lib/serverState";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 function Router() {
   return (
@@ -22,14 +22,12 @@ function Router() {
 }
 
 function App() {
-  const [stateReady, setStateReady] = useState(false);
   useEffect(() => {
     installServerStateBridge();
-    hydrateServerState().finally(() => setStateReady(true));
+    // Employee workspaces hydrate their resolved event in Workspace.tsx. Do
+    // not block that route on the much larger all-events migration payload.
+    if (!window.location.pathname.includes("/workspace/employee")) void hydrateServerState("all");
   }, []);
-  if (!stateReady) {
-    return <div className="workspace-state"><div className="button-spinner" /><span>Loading Velentra workspace…</span></div>;
-  }
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">

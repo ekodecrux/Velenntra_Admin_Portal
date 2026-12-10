@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import EmployeeDashboard from "./EmployeeDashboard";
 import RoleDashboard from "./RoleDashboard";
+import { hydrateServerState } from "@/lib/serverState";
 
 type EmployeeEvent = { id: string; title: string; valid: boolean };
 
@@ -68,10 +69,12 @@ export default function Workspace() {
     ? { id: "", title: "Loading event…", valid: false }
     : { id: "global", title: "Global event website", valid: true });
   const [employeeEventLoading, setEmployeeEventLoading] = useState(requestedRole === "employee");
+  const [employeeStateLoading, setEmployeeStateLoading] = useState(requestedRole === "employee");
 
   useEffect(() => {
     if (requestedRole !== "employee") {
       setEmployeeEventLoading(false);
+      setEmployeeStateLoading(false);
       return;
     }
 
@@ -94,17 +97,19 @@ export default function Workspace() {
         setEmployeeEvent({ id: "", title: "Event no longer available", valid: false });
         return;
       }
+      await hydrateServerState(event.id);
+      if (cancelled) return;
       setEmployeeEvent({ id: event.id, title: event.title || `${username} event website`, valid: true });
     }).catch(() => {
       if (!cancelled) setEmployeeEvent({ id: "", title: "Unable to load event", valid: false });
     }).finally(() => {
-      if (!cancelled) setEmployeeEventLoading(false);
+      if (!cancelled) { setEmployeeEventLoading(false); setEmployeeStateLoading(false); }
     });
 
     return () => { cancelled = true; };
   }, [demoUsername, requestedRole]);
 
-  if (loading || employeeEventLoading) {
+  if (loading || employeeEventLoading || employeeStateLoading) {
     return <div className="workspace-state"><div className="button-spinner" /><span>Checking your Velentra session…</span></div>;
   }
 

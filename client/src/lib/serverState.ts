@@ -73,7 +73,7 @@ function writeWithoutSync(storageKey: string, value: string) {
   (originalSetItem ?? Storage.prototype.setItem).call(window.localStorage, storageKey, value);
 }
 
-export async function hydrateServerState() {
+export async function hydrateServerState(eventId = "all") {
   if (typeof window === "undefined") return;
   installServerStateBridge();
   const localKeys: string[] = [];
@@ -82,7 +82,7 @@ export async function hydrateServerState() {
     if (key && shouldSync(key)) localKeys.push(key);
   }
   try {
-    const response = await fetch("/api/state?eventId=all", { credentials: "same-origin", cache: "no-store" });
+    const response = await fetch(`/api/state?eventId=${encodeURIComponent(eventId)}`, { credentials: "same-origin", cache: "no-store" });
     if (!response.ok) return;
     const payload = await response.json() as { rows?: ServerStateRow[] };
     const rows = Array.isArray(payload.rows) ? payload.rows : [];
