@@ -104,9 +104,13 @@ export default function Home() {
       const isAdminLogin = ["ADMIN", "ADMIN001", "ADMIN@VELENTRA", "ADMIN@VELENTRAGROUP"].includes(normalizedIdentifier);
       const resolvedRole: RoleId = isAdminLogin ? "admin" : "employee";
       let employeeExists = false;
+      let employeeUsername = normalizedIdentifier;
       if (resolvedRole === "employee") {
         try {
-          const response = await fetch(`/api/events/resolve?subdomain=${encodeURIComponent(normalizedIdentifier.toLowerCase())}`, {
+          const loginValue = normalizedIdentifier.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+          const subdomainCandidate = loginValue.split(".")[0] || loginValue;
+          employeeUsername = subdomainCandidate.toUpperCase();
+          const response = await fetch(`/api/events/resolve?subdomain=${encodeURIComponent(subdomainCandidate.toLowerCase())}`, {
             credentials: "same-origin",
             cache: "no-store",
             headers: { Accept: "application/json" },
@@ -114,7 +118,7 @@ export default function Home() {
           employeeExists = response.ok;
         } catch {
           // Keep the local preview fallback available when the API is offline.
-          employeeExists = readEmployeeUsernames().has(normalizedIdentifier);
+          employeeExists = readEmployeeUsernames().has(employeeUsername);
         }
       }
       const isValidPreviewLogin = (resolvedRole === "employee" ? employeeExists : isAdminLogin) && password === "123456";
@@ -128,10 +132,10 @@ export default function Home() {
       try {
         sessionStorage.setItem("velentra-demo-authenticated", "true");
         sessionStorage.setItem("velentra-signin-role", resolvedRole);
-        if (resolvedRole === "employee") sessionStorage.setItem("velentra-signed-in-employee", normalizedIdentifier);
+        if (resolvedRole === "employee") sessionStorage.setItem("velentra-signed-in-employee", employeeUsername);
         localStorage.setItem("velentra-demo-authenticated", "true");
         localStorage.setItem("velentra-signin-role", resolvedRole);
-        if (resolvedRole === "employee") localStorage.setItem("velentra-signed-in-employee", normalizedIdentifier);
+        if (resolvedRole === "employee") localStorage.setItem("velentra-signed-in-employee", employeeUsername);
       } catch {
         // The preview can still show the validation state if storage is blocked.
       }

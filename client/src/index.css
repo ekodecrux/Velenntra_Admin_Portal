@@ -321,8 +321,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .employee-mini-card strong { color: var(--ink); font-size: 19px; line-height: 1; }
 .employee-mini-card small { overflow: hidden; margin-top: 5px; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .employee-mini-card > svg:last-child { color: #a7b1b1; }
-.employee-notice { display: flex; align-items: center; gap: 8px; margin: -10px 0 20px; padding: 11px 13px; border: 1px solid rgba(77,121,119,.24); border-radius: 6px; color: var(--teal-dark); background: rgba(144,183,179,.12); font-size: 12px; }
+.employee-notice { position: fixed; top: 24px; right: 24px; z-index: 1000; display: flex; align-items: center; gap: 8px; max-width: min(420px, calc(100vw - 48px)); margin: 0; padding: 13px 15px; border: 1px solid rgba(77,121,119,.3); border-radius: 8px; color: var(--teal-dark); background: #fff; box-shadow: 0 12px 32px rgba(23,59,90,.18); font-size: 13px; animation: employee-notice-in .2s ease-out; }
 .employee-notice > button { display: grid; place-items: center; margin-left: auto; padding: 2px; border: 0; color: inherit; background: transparent; }
+@keyframes employee-notice-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 .employee-table-card, .employee-form-card { border: 1px solid #dce4e6; border-radius: 10px; background: rgba(255,255,255,.77); box-shadow: 0 12px 30px rgba(14,27,36,.05); }
 .employee-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px; border-bottom: 1px solid #e8eeee; }
 .employee-toolbar-actions { display: flex; gap: 8px; }

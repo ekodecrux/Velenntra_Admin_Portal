@@ -717,7 +717,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     setNotice(`${active.label} is ready for a new record.`);
   };
 
-  const saveForm = () => {
+  const saveForm = async () => {
     if (active.id === "add-scientific-session") {
       if (savingScientificSession) return;
       const title = formValues["Session Title"]?.trim() || "";
@@ -817,7 +817,8 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
         const canonicalValues = Object.fromEntries(Object.entries(formValues).map(([label, value]) => [siteSettingsAliases[active.id]?.[label] || label, value]));
         const serialized = JSON.stringify({ ...current, [sectionId]: { ...(current[sectionId] || {}), ...canonicalValues } });
         localStorage.setItem(key, serialized); sessionStorage.setItem(key, serialized);
-        persistServerState(key, eventId || "global", serialized).finally(() => document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*")));
+        await persistServerState(key, eventId || "global", serialized);
+        document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
         setNotice(`${active.label} updated successfully.`);
       } catch {
         setNotice(`${active.label} could not be saved. Please try again.`);

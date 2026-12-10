@@ -313,7 +313,17 @@ export default function RoleDashboard({ role, onBack, username, initialFeature =
         if (!localPreview) { setNotice("The event API is unavailable. The event was not saved."); return; }
       }
       if (!editingEvent) cloneDefaultWebsiteToEvent(savedEvent.id);
-      try { sessionStorage.setItem("velentra-global-employee-username", savedEvent.subdomain ?? subdomain); localStorage.setItem("velentra-global-employee-username", savedEvent.subdomain ?? subdomain); } catch { /* Preview storage may be unavailable. */ }
+      const previousSubdomain = editingEvent?.subdomain?.trim().toLowerCase();
+      const nextSubdomain = String(savedEvent.subdomain ?? subdomain).trim().toLowerCase();
+      try {
+        sessionStorage.setItem("velentra-global-employee-username", nextSubdomain);
+        localStorage.setItem("velentra-global-employee-username", nextSubdomain);
+        const signedInEmployee = localStorage.getItem("velentra-signed-in-employee") || sessionStorage.getItem("velentra-signed-in-employee");
+        if (previousSubdomain && signedInEmployee?.trim().toLowerCase() === previousSubdomain) {
+          sessionStorage.setItem("velentra-signed-in-employee", nextSubdomain);
+          localStorage.setItem("velentra-signed-in-employee", nextSubdomain);
+        }
+      } catch { /* Preview storage may be unavailable. */ }
       setGlobalEmployeeUsername(savedEvent.subdomain ?? subdomain);
       setEventRows(current => editingEvent ? current.map(item => item.id === editingEvent.id ? savedEvent : item) : [...current, savedEvent]);
       setEditingEvent(null);
