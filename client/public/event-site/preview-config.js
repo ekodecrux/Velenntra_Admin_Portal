@@ -142,7 +142,11 @@
       const raw = sessionStorage.getItem(scopedConfigKey) || localStorage.getItem(scopedConfigKey) || (eventId === 'global' ? sessionStorage.getItem('velentra-site-config-global') || localStorage.getItem('velentra-site-config-global') : null);
       const sectionRaw = sessionStorage.getItem(`velentra-section-content-${eventId}`) || localStorage.getItem(`velentra-section-content-${eventId}`);
       const sectionValues = sectionRaw ? JSON.parse(sectionRaw) : {};
-      const values = { ...(sectionValues.header || {}), ...(sectionValues['header-section'] || {}), ...(sectionValues.hero || {}), ...(sectionValues.about || {}), ...(sectionValues.footer || {}), ...(sectionValues['footer-section'] || {}), ...(sectionValues['theme-settings'] || {}), ...(sectionValues['conference-credits'] || {}), ...(raw ? JSON.parse(raw) : {}) };
+      // Header Section is the Employee Portal source of truth for the public
+      // header. Merge it last so an older Website Editor snapshot cannot
+      // restore stale title, date, venue, address, color, or image values.
+      const headerSectionValues = { ...(sectionValues.header || {}), ...(sectionValues['header-section'] || {}) };
+      const values = { ...(raw ? JSON.parse(raw) : {}), ...(sectionValues.hero || {}), ...(sectionValues.about || {}), ...(sectionValues.footer || {}), ...(sectionValues['footer-section'] || {}), ...(sectionValues['theme-settings'] || {}), ...(sectionValues['conference-credits'] || {}), ...headerSectionValues };
       const heading = document.querySelector('.top-header h1');
       const subtitle = document.querySelector('.top-header h4');
       const logo = document.querySelector('.top-logo');
@@ -165,7 +169,13 @@
       }
       if (values['Accent color'] && flashBar) flashBar.style.backgroundColor = values['Accent color'];
       if (values.topText && flashBar) flashBar.textContent = values.topText;
-      if (values.backgroundColor && topHeader) topHeader.style.backgroundColor = values.backgroundColor;
+      if (values.backgroundColor) {
+        if (topHeader) topHeader.style.backgroundColor = values.backgroundColor;
+        if (header) header.style.backgroundColor = values.backgroundColor;
+      }
+      if (values.topTextColor) {
+        document.querySelectorAll('.hybrid-text, .hybrid-text *').forEach(node => { node.style.color = values.topTextColor; });
+      }
       if (values.logoUrl && logo) logo.src = values.logoUrl;
       if (values.conferenceLogoUrl && logo) logo.src = values.conferenceLogoUrl;
       if (values.title && heading) heading.textContent = values.title;
@@ -213,8 +223,27 @@
       if ((dateRange || values.venue) && dateBar) dateBar.textContent = `${dateRange}${dateRange && values.venue ? ' | ' : ''}${values.venue || ''}`;
       const hotelAddress = document.querySelector('.top-header .top-add-text-1');
       if ((values.hotel || values.address) && hotelAddress) hotelAddress.innerHTML = [values.hotel, values.address].filter(Boolean).join('<br>');
-      const aboutImage = document.querySelector('#about img, [id*="about"] img');
-      if (values.aboutImageUrl && aboutImage) aboutImage.src = values.aboutImageUrl;
+      if (values.aboutImageUrl) {
+        let aboutImage = document.querySelector('#about img, [id*="about"] img, .about-box img');
+        if (!aboutImage) {
+          const aboutBox = document.querySelector('.about-box');
+          if (aboutBox) {
+            aboutImage = document.createElement('img');
+            aboutImage.className = 'velentra-about-image';
+            aboutImage.alt = values.heading || 'About the conference';
+            aboutImage.loading = 'lazy';
+            aboutBox.insertBefore(aboutImage, aboutBox.firstChild);
+          }
+        }
+        if (aboutImage) {
+          aboutImage.src = values.aboutImageUrl;
+          aboutImage.style.display = 'block';
+          aboutImage.style.width = '100%';
+          aboutImage.style.maxHeight = '360px';
+          aboutImage.style.objectFit = 'cover';
+          aboutImage.style.marginBottom = '20px';
+        }
+      }
       if (values.bottomBarColor && dateBar) dateBar.style.backgroundColor = values.bottomBarColor;
       const editableFooterAddress = document.querySelector('#footer .footer-organizer-sec .org-add, .footer-address, footer address, footer .address');
       if (values.footerAddress && editableFooterAddress) editableFooterAddress.innerHTML = values.footerAddress;
