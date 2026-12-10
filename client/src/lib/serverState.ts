@@ -37,7 +37,6 @@ function send(method: "PUT" | "DELETE", payload: Record<string, string>) {
     method,
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    keepalive: true,
     body: JSON.stringify(payload),
   }).then(response => {
     if (!response.ok) throw new Error(`State ${method} failed (${response.status})`);
