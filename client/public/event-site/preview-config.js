@@ -25,7 +25,13 @@
           .banner-arrows .owl-item.active .owl-bg-img, .banner-arrows .owl-item.active img { display: block !important; visibility: visible !important; opacity: 1 !important; }
           #header .top-logo, .top-header .top-logo { display: block; width: auto !important; max-width: 100% !important; height: auto !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; }
           .top-header .col-md-6 > a { display: flex; width: 100%; height: 120px; align-items: center; justify-content: flex-start; overflow: hidden; }
+          body { background: #fff !important; }
+          .top-header, .top-header .container, .top-header .m-bg { background-color: var(--velentra-theme-color, #a4112b) !important; }
           .top-header h1, .top-header h1 * { color: #000 !important; }
+          .top-header .top-add-text-1 { font-family: 'Open Sans', sans-serif; line-height: 1.55; }
+          .top-header .top-contact-details { margin-top: 10px; color: #fff; font-family: 'Open Sans', sans-serif; font-size: 13px; line-height: 1.55; }
+          .top-header .top-contact-details a { color: #fff; text-decoration: none; }
+          .top-header .top-contact-details a:hover { text-decoration: underline; }
           #header .logo, .top-header .logo { overflow: hidden; display: flex; align-items: center; justify-content: center; }
           @media (max-width: 767px) { .top-header .col-md-6 > a { height: 90px; justify-content: center; } }
           .velentra-media-carousel { position: relative; display: flex !important; justify-content: center !important; overflow: hidden; width: 100%; }
@@ -155,6 +161,8 @@
       // `theme`. Keep those values last so older Website Editor snapshots
       // cannot overwrite saved Footer or Theme Settings after a refresh.
       const values = { ...(raw ? JSON.parse(raw) : {}), ...(sectionValues.hero || {}), ...(sectionValues.about || {}), ...(sectionValues['footer-section'] || {}), ...(sectionValues.footer || {}), ...(sectionValues['theme-settings'] || {}), ...(sectionValues.theme || {}), ...(sectionValues['conference-credits'] || {}), ...headerSectionValues };
+      const configuredThemeColor = values.themeColor || values['Theme Color'] || values.backgroundColor || values['Primary color'];
+      if (configuredThemeColor) document.documentElement.style.setProperty('--velentra-theme-color', configuredThemeColor);
       const heading = document.querySelector('.top-header h1');
       const subtitle = document.querySelector('.top-header h4');
       const logo = document.querySelector('.top-logo');
@@ -248,6 +256,31 @@
       if ((dateRange || values.venue) && dateBar) dateBar.textContent = `${dateRange}${dateRange && values.venue ? ' | ' : ''}${values.venue || ''}`;
       const hotelAddress = document.querySelector('.top-header .top-add-text-1');
       if ((values.hotel || values.address) && hotelAddress) hotelAddress.innerHTML = [values.hotel, values.address].filter(Boolean).join('<br>');
+      const topContact = document.querySelector('.top-header .top-contact-details');
+      if (topContact) {
+        topContact.replaceChildren();
+        const contactItems = [
+          ['Phone', values.headerPhone],
+          ['Whatsapp', values.headerWhatsapp],
+          ['Email', values.headerEmail],
+        ].filter(([, value]) => String(value || '').trim());
+        contactItems.forEach(([label, value], index) => {
+          if (index) topContact.appendChild(document.createElement('br'));
+          const line = document.createElement('span');
+          const labelNode = document.createElement('strong');
+          labelNode.textContent = `${label}: `;
+          line.appendChild(labelNode);
+          if (label === 'Email') {
+            const link = document.createElement('a');
+            link.href = `mailto:${String(value).trim()}`;
+            link.textContent = String(value).trim();
+            line.appendChild(link);
+          } else {
+            line.appendChild(document.createTextNode(String(value).trim()));
+          }
+          topContact.appendChild(line);
+        });
+      }
       const aboutBox = document.querySelector('.about-box');
       aboutBox?.querySelectorAll('img, .velentra-about-image').forEach(image => image.remove());
       const aboutHeading = aboutBox?.querySelector('.heading h3');
