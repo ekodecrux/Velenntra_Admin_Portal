@@ -816,7 +816,10 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
         const sectionId = ({ "header-section": "header", "footer-section": "footer", "theme-settings": "theme", "conference-credits": "conference-credits" } as Record<string, string>)[active.id] || active.id;
         const canonicalValues = Object.fromEntries(Object.entries(formValues).map(([label, value]) => [siteSettingsAliases[active.id]?.[label] || label, value]));
         const serialized = JSON.stringify({ ...current, [sectionId]: { ...(current[sectionId] || {}), ...canonicalValues } });
-        localStorage.setItem(key, serialized); sessionStorage.setItem(key, serialized);
+        // Keep this write in session storage and persist explicitly below. A localStorage
+        // write would also trigger the global storage bridge, causing a second concurrent
+        // PUT for the same row and making image saves intermittently fail.
+        sessionStorage.setItem(key, serialized);
         await persistServerState(key, eventId || "global", serialized);
         document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
         setNotice(`${active.label} updated successfully.`);
