@@ -146,7 +146,10 @@
       // header. Merge it last so an older Website Editor snapshot cannot
       // restore stale title, date, venue, address, color, or image values.
       const headerSectionValues = { ...(sectionValues.header || {}), ...(sectionValues['header-section'] || {}) };
-      const values = { ...(raw ? JSON.parse(raw) : {}), ...(sectionValues.hero || {}), ...(sectionValues.about || {}), ...(sectionValues.footer || {}), ...(sectionValues['footer-section'] || {}), ...(sectionValues['theme-settings'] || {}), ...(sectionValues['conference-credits'] || {}), ...headerSectionValues };
+      // Employee Site Settings writes canonical values under `footer` and
+      // `theme`. Keep those values last so older Website Editor snapshots
+      // cannot overwrite saved Footer or Theme Settings after a refresh.
+      const values = { ...(raw ? JSON.parse(raw) : {}), ...(sectionValues.hero || {}), ...(sectionValues.about || {}), ...(sectionValues['footer-section'] || {}), ...(sectionValues.footer || {}), ...(sectionValues['theme-settings'] || {}), ...(sectionValues.theme || {}), ...(sectionValues['conference-credits'] || {}), ...headerSectionValues };
       const heading = document.querySelector('.top-header h1');
       const subtitle = document.querySelector('.top-header h4');
       const logo = document.querySelector('.top-logo');

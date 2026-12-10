@@ -595,7 +595,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       const raw = localStorage.getItem(key) || sessionStorage.getItem(key) || "{}";
       const content = JSON.parse(raw) as Record<string, Record<string, string>>;
       const sectionKey = ({ "header-section": "header", "footer-section": "footer", "theme-settings": "theme", "conference-credits": "conference-credits" } as Record<string, string>)[id] || id;
-      const fallbackKeys = ({ "header-section": ["header-section", "header"], "footer-section": ["footer-section", "footer"], "theme-settings": ["theme-settings"], "conference-credits": ["conference-credits"] } as Record<string, string[]>)[id] || [sectionKey, id];
+      const fallbackKeys = ({ "header-section": ["header-section", "header"], "footer-section": ["footer-section", "footer"], "theme-settings": ["theme-settings", "theme"], "conference-credits": ["conference-credits"] } as Record<string, string[]>)[id] || [sectionKey, id];
       const storedSection = Object.assign({}, ...fallbackKeys.map(candidate => content[candidate] || {}));
       const legacyText = JSON.stringify(storedSection);
       const isLegacyEntSample = /Otolaryngology|Occidental Aran Park|ent@inovineconferences|Autism Research-2027|ENT-2027/i.test(legacyText);
