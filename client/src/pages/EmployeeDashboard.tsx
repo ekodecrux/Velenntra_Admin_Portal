@@ -1075,8 +1075,22 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
           </>
         ) : isSettings ? (
           <div className="employee-settings-grid">
-            {activeFields.map(field => <label className="employee-setting-card" key={field.label}><span>{field.label}</span>{field.type === "select" ? <select defaultValue={field.options?.[0]}>{field.options?.map(option => <option key={option}>{option}</option>)}</select> : field.type === "textarea" ? <textarea rows={4} placeholder={field.placeholder ?? "Enter content"} /> : <input type={field.type ?? "text"} placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}`} />}</label>)}
-            <button className="employee-primary-button" type="button" onClick={() => setNotice(`${active.label} changes saved.`)}><Check size={16} /> Update preview</button>
+            {activeFields.map(field => <label className="employee-setting-card" key={field.label}>
+              <span>{field.label}</span>
+              {field.type === "select" ? <select value={formValues[field.label] ?? field.options?.[0] ?? ""} onChange={event => setFormValues(values => ({ ...values, [field.label]: event.target.value }))}>{field.options?.map(option => <option key={option}>{option}</option>)}</select> : field.type === "textarea" ? <textarea rows={4} value={formValues[field.label] ?? ""} onChange={event => setFormValues(values => ({ ...values, [field.label]: event.target.value }))} placeholder={field.placeholder ?? "Enter content"} /> : <input type={field.type ?? "text"} value={field.type === "file" ? undefined : (formValues[field.label] ?? "")} onChange={event => {
+                if (field.type === "file") {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setFormValues(values => ({ ...values, [field.label]: String(reader.result ?? "") }));
+                  reader.readAsDataURL(file);
+                } else {
+                  setFormValues(values => ({ ...values, [field.label]: event.target.value }));
+                }
+              }} placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}`} />}
+              {field.type === "file" && formValues[field.label] ? <img className="employee-media-form-preview" src={formValues[field.label]} alt={`Current ${field.label}`} /> : null}
+            </label>)}
+            <button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {formActionLabels[active.id] ?? "Update"}</button>
           </div>
         ) : isForm ? (
           <div className="employee-form-card">
