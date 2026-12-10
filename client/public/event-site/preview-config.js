@@ -32,6 +32,12 @@
           .top-header .top-contact-details { margin-top: 10px; color: #fff; font-family: 'Open Sans', sans-serif; font-size: 13px; line-height: 1.55; }
           .top-header .top-contact-details a { color: #fff; text-decoration: none; }
           .top-header .top-contact-details a:hover { text-decoration: underline; }
+          .flash-bar { font-family: 'Open Sans', sans-serif; min-height: 34px; }
+          .flash-bar .mobile_notification ul { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 0; padding: 7px 12px; list-style: none; }
+          .flash-bar .mobile_notification li { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; line-height: 20px; }
+          .flash-bar .mobile_notification li i { color: currentColor; font-size: 13px; }
+          .flash-bar .mobile_notification a { color: inherit; font-weight: 600; text-decoration: none; }
+          @media (max-width: 767px) { .flash-bar .mobile_notification ul { flex-wrap: wrap; gap: 5px 14px; } .flash-bar .mobile_notification li { font-size: 12px; } }
           #header .logo, .top-header .logo { overflow: hidden; display: flex; align-items: center; justify-content: center; }
           @media (max-width: 767px) { .top-header .col-md-6 > a { height: 90px; justify-content: center; } }
           .velentra-media-carousel { position: relative; display: flex !important; justify-content: center !important; overflow: hidden; width: 100%; }
@@ -171,6 +177,7 @@
       const header = document.querySelector('#header');
       const mainMenu = document.querySelector('#mainMenu');
       const flashBar = document.querySelector('.flash-bar');
+      const configuredAccentColor = values.accentColor || values['Accent Color'] || values['Accent color'];
       if (values['Website title'] && heading) heading.textContent = values['Website title'];
       // Employee Portal > Site Settings > Header Section stores the main
       // heading as `heading`; Website Editor stores the equivalent as `title`.
@@ -221,14 +228,28 @@
         if (mainMenu) mainMenu.style.backgroundColor = values.themeColor;
       }
       if (values.accentColor && flashBar) flashBar.style.backgroundColor = values.accentColor;
+      if (configuredAccentColor) {
+        if (mainMenu) mainMenu.style.backgroundColor = configuredAccentColor;
+        if (flashBar) flashBar.style.backgroundColor = configuredAccentColor;
+      }
       const hybridText = document.querySelector('.hybrid-text');
       if (values.topHeader && hybridText) hybridText.innerHTML = `<div>${String(values.topHeader).replace(/\n/g, '<br>')}</div>`;
-      const navigationValue = values.navigation || values['Navigation links'];
+      const navigationValue = values.navbarItems || values.navigation || values['Navigation links'];
       if (navigationValue) {
         const labels = String(navigationValue).split(/[,\n|]+/).map(label => label.trim()).filter(Boolean);
-        const menuItems = document.querySelectorAll('#mainMenu nav > ul > li');
+        const menu = document.querySelector('#mainMenu nav > ul');
+        const menuItems = menu ? [...menu.children] : [];
+        while (menu && menuItems.length < labels.length) {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = '#';
+          item.appendChild(link);
+          menu.appendChild(item);
+          menuItems.push(item);
+        }
         menuItems.forEach((item, index) => {
           const label = labels[index];
+          item.style.display = label ? '' : 'none';
           if (!label) return;
           const link = item.querySelector(':scope > a');
           const button = item.querySelector(':scope > button.dropdown-toggle-btn');
@@ -244,6 +265,23 @@
             button.setAttribute('aria-label', label);
           }
         });
+      }
+      const announcementValue = values.announcementBar || values['Announcement Bar'] || values.topText;
+      if (announcementValue && flashBar) {
+        const list = flashBar.querySelector('.mobile_notification ul');
+        if (list) {
+          list.replaceChildren();
+          String(announcementValue).split(String.fromCharCode(10)).map(line => line.trim()).filter(Boolean).forEach((text, index) => {
+            const item = document.createElement('li');
+            const icon = document.createElement('i');
+            icon.className = `fa ${index === 0 ? 'fa-bullhorn' : 'fa-angle-right'}`;
+            icon.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.textContent = text;
+            item.append(icon, label);
+            list.appendChild(item);
+          });
+        }
       }
       const formatDate = value => {
         if (!value) return '';
@@ -286,8 +324,9 @@
       const aboutHeading = aboutBox?.querySelector('.heading h3');
       const configuredAboutHeading = values.aboutHeading || values['About Heading'];
       if (configuredAboutHeading && aboutHeading) aboutHeading.textContent = configuredAboutHeading;
-      const configuredAboutContent = values.aboutContent || values['About Content'];
-      if (configuredAboutContent && aboutBox) {
+      const hasAboutContent = Object.prototype.hasOwnProperty.call(values, 'aboutContent') || Object.prototype.hasOwnProperty.call(values, 'About Content');
+      const configuredAboutContent = Object.prototype.hasOwnProperty.call(values, 'aboutContent') ? values.aboutContent : values['About Content'];
+      if (hasAboutContent && aboutBox) {
         const existingParagraphs = [...aboutBox.querySelectorAll(':scope > p')];
         const paragraphs = String(configuredAboutContent).split(/\n\s*\n/).map(value => value.trim()).filter(Boolean);
         existingParagraphs.forEach(paragraph => paragraph.remove());
