@@ -25,6 +25,7 @@
           .banner-arrows .owl-item.active .owl-bg-img, .banner-arrows .owl-item.active img { display: block !important; visibility: visible !important; opacity: 1 !important; }
           #header .top-logo, .top-header .top-logo { display: block; width: auto !important; max-width: 100% !important; height: auto !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; }
           .top-header .col-md-6 > a { display: flex; width: 100%; height: 120px; align-items: center; justify-content: flex-start; overflow: hidden; }
+          .top-header h1, .top-header h1 * { color: #000 !important; }
           #header .logo, .top-header .logo { overflow: hidden; display: flex; align-items: center; justify-content: center; }
           @media (max-width: 767px) { .top-header .col-md-6 > a { height: 90px; justify-content: center; } }
           .velentra-media-carousel { position: relative; display: flex !important; justify-content: center !important; overflow: hidden; width: 100%; }
@@ -168,6 +169,10 @@
       // Apply both forms to the imported public template.
       const configuredHeading = values.heading || values.title;
       if (configuredHeading && heading) heading.textContent = configuredHeading;
+      if (heading) {
+        heading.style.color = '#000';
+        heading.querySelectorAll('*').forEach(node => { node.style.color = '#000'; });
+      }
       if (values['Hero subtitle'] && subtitle) subtitle.textContent = values['Hero subtitle'];
       if (values['Header logo URL'] && logo) logo.src = values['Header logo URL'];
       if (values['Hero banner URL'] && banner) banner.src = values['Hero banner URL'];
@@ -609,8 +614,10 @@
       // The bundled template came from another conference host. Keep every
       // internal conference page on the current Velentra root/subdomain.
       normalizeInternalLinks();
+      document.documentElement.classList.remove('velentra-hydrating');
     } catch (error) {
       console.error('[Velentra] Failed to apply event configuration:', error);
+      document.documentElement.classList.remove('velentra-hydrating');
     }
   };
   const hydrateServerState = async () => {
