@@ -24,7 +24,9 @@
           .banner-arrows .owl-item.active { display: block !important; visibility: visible !important; opacity: 1 !important; height: auto !important; min-height: 240px !important; }
           .banner-arrows .owl-item.active .owl-bg-img, .banner-arrows .owl-item.active img { display: block !important; visibility: visible !important; opacity: 1 !important; }
           #header .top-logo, .top-header .top-logo { display: block; width: auto !important; max-width: 100% !important; height: auto !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; }
+          .top-header .col-md-6 > a { display: flex; width: 100%; height: 120px; align-items: center; justify-content: flex-start; overflow: hidden; }
           #header .logo, .top-header .logo { overflow: hidden; display: flex; align-items: center; justify-content: center; }
+          @media (max-width: 767px) { .top-header .col-md-6 > a { height: 90px; justify-content: center; } }
           .velentra-media-carousel { position: relative; display: flex !important; justify-content: center !important; overflow: hidden; width: 100%; }
           .velentra-media-track { display: flex; justify-content: center; gap: 24px; width: 100%; transition: transform .65s ease; }
           .velentra-media-card { flex: 0 0 calc((100% - 48px) / 3); min-width: 0; text-align: center; }
