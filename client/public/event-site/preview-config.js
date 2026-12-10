@@ -156,6 +156,7 @@
       const banner = document.querySelector('.owl-bg-img img');
       const topHeader = document.querySelector('.top-header');
       const header = document.querySelector('#header');
+      const mainMenu = document.querySelector('#mainMenu');
       const flashBar = document.querySelector('.flash-bar');
       if (values['Website title'] && heading) heading.textContent = values['Website title'];
       // Employee Portal > Site Settings > Header Section stores the main
@@ -169,12 +170,14 @@
       if (values['Primary color']) {
         if (topHeader) topHeader.style.backgroundColor = values['Primary color'];
         if (header) header.style.backgroundColor = values['Primary color'];
+        if (mainMenu) mainMenu.style.backgroundColor = values['Primary color'];
       }
       if (values['Accent color'] && flashBar) flashBar.style.backgroundColor = values['Accent color'];
       if (values.topText && flashBar) flashBar.textContent = values.topText;
       if (values.backgroundColor) {
         if (topHeader) topHeader.style.backgroundColor = values.backgroundColor;
         if (header) header.style.backgroundColor = values.backgroundColor;
+        if (mainMenu) mainMenu.style.backgroundColor = values.backgroundColor;
       }
       if (values.topTextColor) {
         document.querySelectorAll('.hybrid-text, .hybrid-text *').forEach(node => { node.style.color = values.topTextColor; });
@@ -189,6 +192,7 @@
       if (values.themeColor) {
         if (topHeader) topHeader.style.backgroundColor = values.themeColor;
         if (header) header.style.backgroundColor = values.themeColor;
+        if (mainMenu) mainMenu.style.backgroundColor = values.themeColor;
       }
       if (values.accentColor && flashBar) flashBar.style.backgroundColor = values.accentColor;
       const hybridText = document.querySelector('.hybrid-text');
@@ -418,7 +422,7 @@
         bannerRecords.forEach((item, index) => {
           const outer = document.createElement('div'); outer.className = `owl-item ${index === 0 ? 'active' : ''}`; outer.style.setProperty('display', 'block', 'important'); outer.style.setProperty('visibility', 'visible', 'important'); outer.style.setProperty('opacity', '1', 'important'); outer.style.setProperty('flex', '0 0 100%', 'important'); outer.style.setProperty('width', '100%', 'important'); outer.style.marginRight = '0';
           const box = document.createElement('div'); box.className = 'owl-bg-img'; box.style.height = 'auto'; box.style.visibility = 'visible'; box.style.opacity = '1';
-          const image = document.createElement('img'); image.className = 'img-responsive'; image.style.display = 'block'; image.style.width = '100%'; image.style.height = 'auto'; image.style.minHeight = '240px'; image.style.objectFit = 'cover'; image.loading = 'eager'; image.src = item.imageUrl || item.Image || item['Image URL'] || item['Image'] || '/event-site/uploads/banners/2nd-edition-of-global-conference-on-3685.jpg'; image.alt = item.altText || item['Alt text'] || item.title || 'Conference banner';
+          const image = document.createElement('img'); image.className = 'img-responsive'; image.style.display = 'block'; image.style.width = '100%'; image.style.height = 'auto'; image.style.minHeight = '240px'; image.style.objectFit = 'cover'; image.loading = 'eager'; image.src = values.themeBannerUrl || item.imageUrl || item.Image || item['Image URL'] || item['Image'] || '/event-site/uploads/banners/2nd-edition-of-global-conference-on-3685.jpg'; image.alt = item.altText || item['Alt text'] || item.title || 'Conference banner';
           box.appendChild(image); outer.appendChild(box); bannerStage.appendChild(outer);
         });
         const dots = bannerHost.querySelector('.owl-dots');
