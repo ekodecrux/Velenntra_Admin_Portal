@@ -4,6 +4,10 @@ const excludedKeys = new Set([
   "velentra-demo-authenticated",
   "velentra-signin-role",
   "velentra-signed-in-employee",
+  // The event registry is written transactionally by /api/events. Never let
+  // a stale browser cache replace the database registry during hydration,
+  // restart, or deployment.
+  "velentra-admin-events",
 ]);
 
 let originalSetItem: Storage["setItem"] | null = null;

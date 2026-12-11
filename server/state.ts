@@ -79,6 +79,8 @@ export async function deleteAppState(storageKey: string) {
 }
 
 export async function listEvents(): Promise<EventRecord[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
   const rows = await listAppState("global");
   const registry = rows.find(row => row.storageKey === EVENT_REGISTRY_KEY);
   return registry ? parseEventRegistry(registry.value) : [];
