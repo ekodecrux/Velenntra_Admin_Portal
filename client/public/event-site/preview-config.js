@@ -236,34 +236,74 @@
       if (values.topHeader && hybridText) hybridText.innerHTML = `<div>${String(values.topHeader).replace(/\n/g, '<br>')}</div>`;
       const navigationValue = values.navbarItems || values.navigation || values['Navigation links'];
       if (navigationValue) {
-        const labels = String(navigationValue).split(/[,\n|]+/).map(label => label.trim()).filter(Boolean);
+        const navigationItems = Array.isArray(navigationValue)
+          ? navigationValue.map((item, index) => ({ id: item.id || `nav-${index}`, label: String(item.label || '').trim(), url: String(item.url || '#'), children: Array.isArray(item.children) ? item.children : [] })).filter(item => item.label)
+          : String(navigationValue).split(/[,\n|]+/).map((label, index) => ({ id: `nav-${index}`, label: label.trim(), url: '#', children: [] })).filter(item => item.label);
         const menu = document.querySelector('#mainMenu nav > ul');
-        const menuItems = menu ? [...menu.children] : [];
-        while (menu && menuItems.length < labels.length) {
-          const item = document.createElement('li');
-          const link = document.createElement('a');
-          link.href = '#';
-          item.appendChild(link);
-          menu.appendChild(item);
-          menuItems.push(item);
+        if (menu) {
+          menu.replaceChildren();
+          navigationItems.forEach(item => {
+            const listItem = document.createElement('li');
+            const children = item.children.filter(child => child && String(child.label || '').trim());
+            if (children.length) {
+              listItem.className = 'dropdown';
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.className = 'dropdown-toggle-btn';
+              button.setAttribute('aria-haspopup', 'true');
+              button.setAttribute('aria-expanded', 'false');
+              button.textContent = ` ${item.label} `;
+              const icon = document.createElement('i');
+              icon.className = 'fa fa-angle-down';
+              button.appendChild(icon);
+              const submenu = document.createElement('ul');
+              submenu.className = 'dropdown-menu';
+              submenu.style.display = 'none';
+              children.forEach(child => {
+                const childItem = document.createElement('li');
+                const childLink = document.createElement('a');
+                childLink.href = String(child.url || '#');
+                childLink.textContent = String(child.label || '');
+                childLink.title = childLink.textContent;
+                childItem.appendChild(childLink);
+                submenu.appendChild(childItem);
+              });
+              button.addEventListener('click', event => {
+                event.preventDefault();
+                const open = submenu.style.display !== 'none';
+                submenu.style.display = open ? 'none' : 'block';
+                button.setAttribute('aria-expanded', String(!open));
+              });
+              listItem.append(button, submenu);
+            } else {
+              const link = document.createElement('a');
+              link.href = item.url || '#';
+              link.textContent = ` ${item.label} `;
+              link.title = item.label;
+              listItem.appendChild(link);
+            }
+            menu.appendChild(listItem);
+          });
         }
-        menuItems.forEach((item, index) => {
-          const label = labels[index];
-          item.style.display = label ? '' : 'none';
-          if (!label) return;
-          const link = item.querySelector(':scope > a');
-          const button = item.querySelector(':scope > button.dropdown-toggle-btn');
-          if (link) {
-            const textNode = [...link.childNodes].find(node => node.nodeType === Node.TEXT_NODE);
-            if (textNode) textNode.nodeValue = ` ${label} `;
-            else link.insertBefore(document.createTextNode(` ${label} `), link.firstChild);
-            link.title = label;
-          } else if (button) {
-            const icon = button.querySelector('i');
-            button.textContent = ` ${label} `;
-            if (icon) button.appendChild(icon);
-            button.setAttribute('aria-label', label);
-          }
+      }
+      const quickLinksBox = document.querySelector('.quickLinks');
+      const configuredQuickLinks = Array.isArray(values.quickLinks) ? values.quickLinks.filter(item => item && String(item.label || '').trim()) : null;
+      if (quickLinksBox && configuredQuickLinks) {
+        const title = quickLinksBox.querySelector('h2');
+        if (title) title.textContent = values.quickLinksTitle || 'Quick Links';
+        quickLinksBox.querySelectorAll('a').forEach(link => link.remove());
+        configuredQuickLinks.forEach(item => {
+          const link = document.createElement('a');
+          link.className = 'btn btn-light btn-creative btn-icon-holder btn-shadow btn-light-hover';
+          link.href = String(item.url || '#');
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.title = String(item.label || 'Quick link');
+          link.appendChild(document.createTextNode(` ${String(item.label || '')} `));
+          const icon = document.createElement('i');
+          icon.className = 'fa fa-arrow-right';
+          link.appendChild(icon);
+          quickLinksBox.appendChild(link);
         });
       }
       const announcementValue = values.announcementBar || values['Announcement Bar'] || values.topText;

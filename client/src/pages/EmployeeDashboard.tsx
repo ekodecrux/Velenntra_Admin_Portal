@@ -44,6 +44,38 @@ type TestimonialRecord = { id: string; name: string; comment: string; image: str
 type BrochureRecord = { id: string; serial: number; date: string; name: string; email: string; country: string; phone: string; address: string; href: string; isDownload?: boolean };
 type AbstractRecord = { id: string; name: string; abstractTitle: string; email: string; country: string; phone: string; category: string; trackName: string; address: string; interested: string; organization: string; date: string };
 type SessionRecord = { id: string; serial: number; day: string; date: string; time: string; title: string; venue: string; speaker: string; status: string };
+type NavbarSubItem = { id: string; label: string; url: string };
+type NavbarItem = { id: string; label: string; url: string; children: NavbarSubItem[] };
+type QuickLink = { id: string; label: string; url: string };
+
+const defaultNavbarItems: NavbarItem[] = [
+  { id: "nav-home", label: "Home", url: "/", children: [] },
+  { id: "nav-scientific-sessions", label: "Scientific Sessions", url: "/program/scientific-sessions", children: [] },
+  { id: "nav-speakers", label: "Speakers", url: "/speakers", children: [] },
+  { id: "nav-program", label: "Program", url: "/program", children: [] },
+  { id: "nav-information", label: "Information", url: "/information", children: [] },
+  { id: "nav-about", label: "About", url: "/about", children: [] },
+  { id: "nav-contact", label: "Contact", url: "/contact", children: [] },
+  { id: "nav-register", label: "Register", url: "/register", children: [] },
+];
+const defaultQuickLinks: QuickLink[] = [
+  { id: "quick-brochure", label: "Conference Brochure", url: "/information/conference-brochure" },
+  { id: "quick-abstract", label: "Submit Abstract", url: "/submit-abstract" },
+  { id: "quick-register", label: "Registration", url: "/register" },
+];
+const legacyNavbarItems = (value: unknown): NavbarItem[] => {
+  if (Array.isArray(value)) return value.map((item, index) => ({
+    id: String(item?.id || `nav-${Date.now()}-${index}`),
+    label: String(item?.label || "Untitled menu"),
+    url: String(item?.url || "#"),
+    children: Array.isArray(item?.children) ? (item.children as Array<Record<string, unknown>>).map((child, childIndex) => ({ id: String(child.id || `sub-${Date.now()}-${index}-${childIndex}`), label: String(child.label || "Untitled sub menu"), url: String(child.url || "#") })) : [],
+  }));
+  const labels = String(value || "").split(/[,\n|]+/).map(label => label.trim()).filter(Boolean);
+  return (labels.length ? labels : defaultNavbarItems.map(item => item.label)).map((label, index) => ({ ...defaultNavbarItems[index] ?? { id: `nav-${Date.now()}-${index}`, url: "#", children: [] }, label }));
+};
+const normalizeQuickLinks = (value: unknown): QuickLink[] => Array.isArray(value)
+  ? value.map((item, index) => ({ id: String(item?.id || `quick-${Date.now()}-${index}`), label: String(item?.label || "Untitled link"), url: String(item?.url || "#") }))
+  : defaultQuickLinks;
 const sessionDateToInput = (value: string) => {
   if (!value) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -584,6 +616,9 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
 
   const siteSettingsIds = ["header-section", "footer-section", "theme-settings", "conference-credits"];
   const [serverSectionContent, setServerSectionContent] = useState<Record<string, Record<string, string>>>({});
+  const [navbarItems, setNavbarItems] = useState<NavbarItem[]>(defaultNavbarItems);
+  const [quickLinksTitle, setQuickLinksTitle] = useState("Quick Links");
+  const [quickLinks, setQuickLinks] = useState<QuickLink[]>(defaultQuickLinks);
   useEffect(() => {
     let cancelled = false;
     const key = `velentra-section-content-${eventId || "global"}`;
@@ -600,6 +635,18 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       .catch(() => { /* Keep the local preview available when the API is offline. */ });
     return () => { cancelled = true; };
   }, [eventId]);
+  useEffect(() => {
+    let stored: Record<string, Record<string, unknown>> = {};
+    try {
+      const key = `velentra-section-content-${eventId || "global"}`;
+      stored = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "{}");
+    } catch { /* Continue with defaults when browser storage is unavailable. */ }
+    const source = Object.keys(serverSectionContent).length ? serverSectionContent : stored;
+    const raw = (source.header || source["header-section"] || {}) as Record<string, unknown>;
+    setNavbarItems(legacyNavbarItems(raw.navbarItems ?? raw["Navbar Menu Items"]));
+    setQuickLinksTitle(String(raw.quickLinksTitle || raw["Quick Links Title"] || "Quick Links"));
+    setQuickLinks(normalizeQuickLinks(raw.quickLinks));
+  }, [serverSectionContent, eventId]);
   const readSiteSettingsValues = (id: string) => {
     const defaults: Record<string, Record<string, string>> = {
       "header-section": { "Heading": eventTitle || "", "Start Date": "", "End Date": "", Venue: "", Hotel: "", Address: "" },
@@ -737,6 +784,30 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       return;
     }
     setNotice(`${active.label} is ready for a new record.`);
+  };
+
+  const saveStructuredHeader = async () => {
+    try {
+      const key = `velentra-section-content-${eventId || "global"}`;
+      const current = (Object.keys(serverSectionContent).length ? serverSectionContent : JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "{}")) as Record<string, Record<string, unknown>>;
+      const next = {
+        ...current,
+        header: {
+          ...(current.header || current["header-section"] || {}),
+          navbarItems,
+          quickLinksTitle: quickLinksTitle.trim() || "Quick Links",
+          quickLinks,
+        },
+      };
+      const serialized = JSON.stringify(next);
+      sessionStorage.setItem(key, serialized);
+      await persistServerState(key, eventId || "global", serialized);
+      setServerSectionContent(next as unknown as Record<string, Record<string, string>>);
+      document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
+      setNotice("Navbar Menu Items and Quick Links updated successfully.");
+    } catch {
+      setNotice("Navbar Menu Items and Quick Links could not be saved. Please try again.");
+    }
   };
 
   const saveForm = async () => {
@@ -1059,6 +1130,65 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     const paginatedRows = ["banner-images", "media-partner"].includes(active.id)
       ? filteredRows
       : filteredRows.slice((genericCurrentPage - 1) * Number(pageSize), genericCurrentPage * Number(pageSize));
+    const renderHeaderSectionEditor = () => {
+      const standardFields = activeFields.filter(field => field.label !== "Navbar Menu Items");
+      const moveNavbar = (index: number, direction: -1 | 1) => setNavbarItems(current => {
+        const nextIndex = index + direction;
+        if (nextIndex < 0 || nextIndex >= current.length) return current;
+        const next = [...current];
+        [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+        return next;
+      });
+      const moveQuickLink = (index: number, direction: -1 | 1) => setQuickLinks(current => {
+        const nextIndex = index + direction;
+        if (nextIndex < 0 || nextIndex >= current.length) return current;
+        const next = [...current];
+        [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+        return next;
+      });
+      return <>
+        <div className="employee-settings-grid">
+          {standardFields.map(field => <label className="employee-setting-card" key={field.label}>
+            <span>{field.label}</span>
+            {field.type === "select" ? <select value={formValues[field.label] ?? field.options?.[0] ?? ""} onChange={event => setFormValues(values => ({ ...values, [field.label]: event.target.value }))}>{field.options?.map(option => <option key={option}>{option}</option>)}</select> : field.type === "textarea" ? <textarea rows={4} value={formValues[field.label] ?? ""} onChange={event => setFormValues(values => ({ ...values, [field.label]: event.target.value }))} placeholder={field.placeholder ?? "Enter content"} /> : <input type={field.type ?? "text"} value={field.type === "file" ? undefined : (formValues[field.label] ?? "")} onChange={event => {
+              if (field.type === "file") {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => setFormValues(values => ({ ...values, [field.label]: String(reader.result ?? "") }));
+                reader.readAsDataURL(file);
+              } else setFormValues(values => ({ ...values, [field.label]: event.target.value }));
+            }} placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}`} />}
+            {field.type === "file" && formValues[field.label] ? <img className="employee-media-form-preview" src={formValues[field.label]} alt={`Current ${field.label}`} /> : null}
+          </label>)}
+          <button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> Update Header Section</button>
+        </div>
+        <section className="employee-form-card" style={{ marginTop: 24 }}>
+          <div className="employee-form-card-heading"><div><h2>Navbar Menu Items</h2><p>Add, edit, delete, and reorder main menu items and dropdown sub names.</p></div><button className="employee-primary-button" type="button" onClick={() => setNavbarItems(current => [...current, { id: `nav-${Date.now()}`, label: "New menu item", url: "#", children: [] }])}><Plus size={16} /> Add menu item</button></div>
+          <div className="employee-form-grid">
+            {navbarItems.map((item, index) => <div className="employee-setting-card" key={item.id}>
+              <div className="employee-form-card-heading"><strong>Menu item {index + 1}</strong><div className="employee-row-actions"><button className="employee-row-action" type="button" disabled={index === 0} onClick={() => moveNavbar(index, -1)} aria-label="Move menu item up">↑</button><button className="employee-row-action" type="button" disabled={index === navbarItems.length - 1} onClick={() => moveNavbar(index, 1)} aria-label="Move menu item down">↓</button><button className="employee-row-delete employee-icon-delete" type="button" onClick={() => setNavbarItems(current => current.filter(menu => menu.id !== item.id))} aria-label={`Delete ${item.label}`}><Trash2 size={15} /></button></div></div>
+              <label><span>Name</span><input value={item.label} onChange={event => setNavbarItems(current => current.map(menu => menu.id === item.id ? { ...menu, label: event.target.value } : menu))} /></label>
+              <label><span>URL</span><input value={item.url} onChange={event => setNavbarItems(current => current.map(menu => menu.id === item.id ? { ...menu, url: event.target.value } : menu))} /></label>
+              <div className="employee-form-card-heading"><strong>Sub names</strong><button className="employee-secondary-button" type="button" onClick={() => setNavbarItems(current => current.map(menu => menu.id === item.id ? { ...menu, children: [...menu.children, { id: `sub-${Date.now()}`, label: "New sub name", url: "#" }] } : menu))}><Plus size={14} /> Add sub name</button></div>
+              {item.children.map((child, childIndex) => <div className="employee-setting-card" key={child.id}>
+                <div className="employee-form-card-heading"><strong>Sub name {childIndex + 1}</strong><div className="employee-row-actions"><button className="employee-row-action" type="button" disabled={childIndex === 0} onClick={() => setNavbarItems(current => current.map(menu => { if (menu.id !== item.id) return menu; const children = [...menu.children]; [children[childIndex - 1], children[childIndex]] = [children[childIndex], children[childIndex - 1]]; return { ...menu, children }; }))}>↑</button><button className="employee-row-action" type="button" disabled={childIndex === item.children.length - 1} onClick={() => setNavbarItems(current => current.map(menu => { if (menu.id !== item.id) return menu; const children = [...menu.children]; [children[childIndex], children[childIndex + 1]] = [children[childIndex + 1], children[childIndex]]; return { ...menu, children }; }))}>↓</button><button className="employee-row-delete employee-icon-delete" type="button" onClick={() => setNavbarItems(current => current.map(menu => menu.id === item.id ? { ...menu, children: menu.children.filter(sub => sub.id !== child.id) } : menu))} aria-label={`Delete ${child.label}`}><Trash2 size={14} /></button></div></div>
+                <label><span>Name</span><input value={child.label} onChange={event => setNavbarItems(current => current.map(menu => menu.id === item.id ? { ...menu, children: menu.children.map(sub => sub.id === child.id ? { ...sub, label: event.target.value } : sub) } : menu))} /></label>
+                <label><span>URL</span><input value={child.url} onChange={event => setNavbarItems(current => current.map(menu => menu.id === item.id ? { ...menu, children: menu.children.map(sub => sub.id === child.id ? { ...sub, url: event.target.value } : sub) } : menu))} /></label>
+              </div>)}
+            </div>)}
+          </div>
+        </section>
+        <section className="employee-form-card" style={{ marginTop: 24 }}>
+          <div className="employee-form-card-heading"><div><h2>Quick Links</h2><p>Edit the title and links shown in the card beside the homepage image.</p></div><button className="employee-primary-button" type="button" onClick={() => setQuickLinks(current => [...current, { id: `quick-${Date.now()}`, label: "New link", url: "#" }])}><Plus size={16} /> Add link</button></div>
+          <label><span>Card title</span><input value={quickLinksTitle} onChange={event => setQuickLinksTitle(event.target.value)} /></label>
+          <div className="employee-form-grid">
+            {quickLinks.map((link, index) => <div className="employee-setting-card" key={link.id}><div className="employee-form-card-heading"><strong>Link {index + 1}</strong><div className="employee-row-actions"><button className="employee-row-action" type="button" disabled={index === 0} onClick={() => moveQuickLink(index, -1)}>↑</button><button className="employee-row-action" type="button" disabled={index === quickLinks.length - 1} onClick={() => moveQuickLink(index, 1)}>↓</button><button className="employee-row-delete employee-icon-delete" type="button" onClick={() => setQuickLinks(current => current.filter(item => item.id !== link.id))} aria-label={`Delete ${link.label}`}><Trash2 size={15} /></button></div></div><label><span>Name</span><input value={link.label} onChange={event => setQuickLinks(current => current.map(item => item.id === link.id ? { ...item, label: event.target.value } : item))} /></label><label><span>URL</span><input value={link.url} onChange={event => setQuickLinks(current => current.map(item => item.id === link.id ? { ...item, url: event.target.value } : item))} /></label></div>)}
+          </div>
+          <div className="employee-form-actions"><button className="employee-primary-button" type="button" onClick={saveStructuredHeader}><Check size={16} /> Save Navbar & Quick Links</button></div>
+        </section>
+      </>;
+    };
     return (
       <>
         <div className="employee-page-heading employee-feature-heading">
@@ -1075,7 +1205,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
           </>
         ) : isSettings ? (
           <div className="employee-settings-grid">
-            {activeFields.map(field => <label className="employee-setting-card" key={field.label}>
+            {active.id === "header-section" ? renderHeaderSectionEditor() : activeFields.map(field => <label className="employee-setting-card" key={field.label}>
               <span>{field.label}</span>
               {field.type === "select" ? <select value={formValues[field.label] ?? field.options?.[0] ?? ""} onChange={event => setFormValues(values => ({ ...values, [field.label]: event.target.value }))}>{field.options?.map(option => <option key={option}>{option}</option>)}</select> : field.type === "textarea" ? <textarea rows={4} value={formValues[field.label] ?? ""} onChange={event => setFormValues(values => ({ ...values, [field.label]: event.target.value }))} placeholder={field.placeholder ?? "Enter content"} /> : <input type={field.type ?? "text"} value={field.type === "file" ? undefined : (formValues[field.label] ?? "")} onChange={event => {
                 if (field.type === "file") {
@@ -1090,7 +1220,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
               }} placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}`} />}
               {field.type === "file" && formValues[field.label] ? <img className="employee-media-form-preview" src={formValues[field.label]} alt={`Current ${field.label}`} /> : null}
             </label>)}
-            <button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {formActionLabels[active.id] ?? "Update"}</button>
+            {active.id !== "header-section" ? <button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {formActionLabels[active.id] ?? "Update"}</button> : null}
           </div>
         ) : isForm ? (
           <div className="employee-form-card">
