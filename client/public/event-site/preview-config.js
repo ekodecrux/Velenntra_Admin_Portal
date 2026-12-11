@@ -166,7 +166,7 @@
       // Employee Site Settings writes canonical values under `footer` and
       // `theme`. Keep those values last so older Website Editor snapshots
       // cannot overwrite saved Footer or Theme Settings after a refresh.
-      const values = { ...(raw ? JSON.parse(raw) : {}), ...(sectionValues.hero || {}), ...(sectionValues.about || {}), ...(sectionValues['footer-section'] || {}), ...(sectionValues.footer || {}), ...(sectionValues['theme-settings'] || {}), ...(sectionValues.theme || {}), ...(sectionValues['conference-credits'] || {}), ...headerSectionValues };
+      const values = { ...(raw ? JSON.parse(raw) : {}), ...(sectionValues.hero || {}), ...(sectionValues.about || {}), ...(sectionValues['past-conference'] || {}), ...(sectionValues['footer-section'] || {}), ...(sectionValues.footer || {}), ...(sectionValues['theme-settings'] || {}), ...(sectionValues.theme || {}), ...(sectionValues['conference-credits'] || {}), ...headerSectionValues };
       const configuredThemeColor = values.themeColor || values['Theme Color'] || values.backgroundColor || values['Primary color'];
       if (configuredThemeColor) document.documentElement.style.setProperty('--velentra-theme-color', configuredThemeColor);
       const heading = document.querySelector('.top-header h1');
@@ -376,6 +376,59 @@
           paragraph.textContent = text;
           aboutBox.appendChild(paragraph);
         });
+      }
+      const pastConferenceItems = Array.isArray(values.items) ? values.items.filter(item => item && String(item.title || '').trim() && String(item.status || 'Published') !== 'Hidden') : null;
+      if (pastConferenceItems) {
+        const pastSection = Array.from(document.querySelectorAll('section')).find(section => /past conference information/i.test(section.querySelector('h3')?.textContent || ''));
+        if (pastSection) {
+          pastSection.dataset.velentraManaged = 'true';
+          pastSection.style.display = pastConferenceItems.length ? '' : 'none';
+          const heading = pastSection.querySelector('h3');
+          if (heading) heading.textContent = 'Past Conference Information';
+          const tabs = pastSection.querySelector('.pciTabs, .tabs');
+          if (tabs && pastConferenceItems.length) {
+            tabs.replaceChildren();
+            const navigation = document.createElement('ul');
+            navigation.className = 'tabs-navigation';
+            const content = document.createElement('div');
+            content.className = 'tabs-content scrollTab';
+            pastConferenceItems.forEach((item, index) => {
+              const paneId = `velentra-past-conference-${index}`;
+              const tabItem = document.createElement('li');
+              if (index === 0) tabItem.className = 'active';
+              const tabLink = document.createElement('a');
+              tabLink.href = `#${paneId}`;
+              tabLink.textContent = String(item.title || `Past Conference ${index + 1}`);
+              tabItem.appendChild(tabLink);
+              navigation.appendChild(tabItem);
+              const pane = document.createElement('div');
+              pane.className = `tab-pane${index === 0 ? ' active' : ''}`;
+              pane.id = paneId;
+              if (item.imageUrl) {
+                const image = document.createElement('img');
+                image.src = String(item.imageUrl);
+                image.alt = String(item.title || 'Past conference');
+                image.className = 'img-responsive';
+                pane.appendChild(image);
+              }
+              String(item.text || '').split(/\n\s*\n/).map(text => text.trim()).filter(Boolean).forEach(text => {
+                const paragraph = document.createElement('p');
+                paragraph.style.textAlign = 'justify';
+                paragraph.textContent = text;
+                pane.appendChild(paragraph);
+              });
+              (Array.isArray(item.links) ? item.links : []).filter(link => link && String(link.label || '').trim() && String(link.url || '').trim()).forEach(link => {
+                const anchor = document.createElement('a');
+                anchor.href = String(link.url);
+                anchor.textContent = String(link.label);
+                anchor.style.display = 'block';
+                pane.appendChild(anchor);
+              });
+              content.appendChild(pane);
+            });
+            tabs.append(navigation, content);
+          }
+        }
       }
       if (values.bottomBarColor && dateBar) dateBar.style.backgroundColor = values.bottomBarColor;
       const editableFooterAddress = document.querySelector('#footer .footer-organizer-sec .org-add, .footer-address, footer address, footer .address');

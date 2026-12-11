@@ -47,6 +47,8 @@ type SessionRecord = { id: string; serial: number; day: string; date: string; ti
 type NavbarSubItem = { id: string; label: string; url: string };
 type NavbarItem = { id: string; label: string; url: string; children: NavbarSubItem[] };
 type QuickLink = { id: string; label: string; url: string };
+type PastConferenceLink = { id: string; label: string; url: string };
+type PastConferenceInfoRecord = { id: string; title: string; text: string; imageUrl: string; links: PastConferenceLink[]; status: string };
 
 const defaultNavbarItems: NavbarItem[] = [
   { id: "nav-home", label: "Home", url: "/", children: [] },
@@ -63,6 +65,9 @@ const defaultQuickLinks: QuickLink[] = [
   { id: "quick-abstract", label: "Submit Abstract", url: "/submit-abstract" },
   { id: "quick-register", label: "Registration", url: "/register" },
 ];
+const defaultPastConferenceInfo: PastConferenceInfoRecord[] = [
+  { id: "past-conference-2026", title: "Biofuels 2026", text: "Magnus Group successfully concluded the 3rd Edition of Global Conference on Biofuels and Bioenergy, held September 17-19, 2026, in Rome, Italy and Online as a Hybrid Event.", imageUrl: "/event-site/uploads/gallery/biofuels-2025-valencia-spain.jpg", links: [{ id: "past-program-2026", label: "Access the Biofuels 2026 Final Program", url: "/event-site/uploads/pdfs/final-program-biofuels-2026.pdf" }, { id: "past-gallery-2026", label: "View the Biofuels 2026 Gallery", url: "/event-site/gallery/biofuels-2026-rome-italy" }], status: "Published" },
+];
 const legacyNavbarItems = (value: unknown): NavbarItem[] => {
   if (Array.isArray(value)) return value.map((item, index) => ({
     id: String(item?.id || `nav-${Date.now()}-${index}`),
@@ -76,6 +81,17 @@ const legacyNavbarItems = (value: unknown): NavbarItem[] => {
 const normalizeQuickLinks = (value: unknown): QuickLink[] => Array.isArray(value)
   ? value.map((item, index) => ({ id: String(item?.id || `quick-${Date.now()}-${index}`), label: String(item?.label || "Untitled link"), url: String(item?.url || "#") }))
   : defaultQuickLinks;
+const normalizePastConferenceInfo = (value: unknown): PastConferenceInfoRecord[] => {
+  if (!Array.isArray(value)) return defaultPastConferenceInfo;
+  return value.map((item, index) => ({
+    id: String(item?.id || `past-conference-${Date.now()}-${index}`),
+    title: String(item?.title || `Past Conference ${index + 1}`),
+    text: String(item?.text || item?.body || ""),
+    imageUrl: String(item?.imageUrl || ""),
+    links: Array.isArray(item?.links) ? (item.links as Array<Record<string, unknown>>).map((link, linkIndex) => ({ id: String(link.id || `past-link-${Date.now()}-${index}-${linkIndex}`), label: String(link.label || "Link"), url: String(link.url || "#") })) : [],
+    status: String(item?.status || "Published"),
+  }));
+};
 const sessionDateToInput = (value: string) => {
   if (!value) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -199,6 +215,11 @@ const sections: Section[] = [
     label: "Past Conference Gallery",
     icon: Image,
     items: [item("main-gallery", "Main Gallery Cards", "Browse the past-event gallery cards shown on the event website.", Image), item("gallery", "Gallery", "Manage the individual photos inside a selected past-event gallery.", Image)],
+  },
+  {
+    label: "Past Conference Information",
+    icon: FileText,
+    items: [item("past-conference-info", "Information List", "Manage the title, text, images, and links shown in Past Conference Information.", FileText), item("add-past-conference-info", "Add Information", "Add a Past Conference Information record to the event website.", Plus, "form")],
   },
   {
     label: "Past Conference Video Review",
@@ -619,6 +640,9 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [navbarItems, setNavbarItems] = useState<NavbarItem[]>(defaultNavbarItems);
   const [quickLinksTitle, setQuickLinksTitle] = useState("Quick Links");
   const [quickLinks, setQuickLinks] = useState<QuickLink[]>(defaultQuickLinks);
+  const [pastConferenceInfo, setPastConferenceInfo] = useState<PastConferenceInfoRecord[]>(defaultPastConferenceInfo);
+  const [editingPastConferenceId, setEditingPastConferenceId] = useState<string | null>(null);
+  const [pastConferenceDraftLinks, setPastConferenceDraftLinks] = useState<PastConferenceLink[]>([]);
   useEffect(() => {
     let cancelled = false;
     const key = `velentra-section-content-${eventId || "global"}`;
@@ -646,6 +670,11 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     setNavbarItems(legacyNavbarItems(raw.navbarItems ?? raw["Navbar Menu Items"]));
     setQuickLinksTitle(String(raw.quickLinksTitle || raw["Quick Links Title"] || "Quick Links"));
     setQuickLinks(normalizeQuickLinks(raw.quickLinks));
+    const past = (source["past-conference"] || {}) as Record<string, unknown>;
+    const legacyPast = Object.keys(past).length && !Array.isArray(past.items) && (past.body || past.conferenceYear || past.imageUrl)
+      ? [{ id: "past-conference-legacy", title: String(past.title || past.conferenceYear || "Past Conference"), text: String(past.text || past.body || ""), imageUrl: String(past.imageUrl || ""), links: [{ id: "past-program-legacy", label: "Final Program", url: String(past.programUrl || "#") }, { id: "past-gallery-legacy", label: "Past Gallery", url: String(past.galleryUrl || "#") }].filter(link => link.url !== "#"), status: String(past.status || "Published") }]
+      : past.items;
+    setPastConferenceInfo(normalizePastConferenceInfo(legacyPast));
   }, [serverSectionContent, eventId]);
   const readSiteSettingsValues = (id: string) => {
     const defaults: Record<string, Record<string, string>> = {
@@ -810,7 +839,35 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     }
   };
 
+  const savePastConferenceInfo = async (records: PastConferenceInfoRecord[]) => {
+    try {
+      const key = `velentra-section-content-${eventId || "global"}`;
+      const current = (Object.keys(serverSectionContent).length ? serverSectionContent : JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "{}")) as Record<string, Record<string, unknown>>;
+      const next = { ...current, "past-conference": { ...(current["past-conference"] || {}), items: records } };
+      const serialized = JSON.stringify(next);
+      sessionStorage.setItem(key, serialized);
+      await persistServerState(key, eventId || "global", serialized);
+      setServerSectionContent(next as unknown as Record<string, Record<string, string>>);
+      document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
+      setNotice("Past Conference Information updated successfully.");
+    } catch {
+      setNotice("Past Conference Information could not be saved. Please try again.");
+    }
+  };
+
   const saveForm = async () => {
+    if (active.id === "add-past-conference-info") {
+      const title = formValues.Title?.trim() || "Past Conference Information";
+      const record: PastConferenceInfoRecord = { id: editingPastConferenceId || `past-conference-${Date.now()}`, title, text: formValues.Text || "", imageUrl: formValues["Image URL"] || "", links: pastConferenceDraftLinks.filter(link => link.label.trim() && link.url.trim()), status: formValues.Status || "Published" };
+      const updated = editingPastConferenceId ? pastConferenceInfo.map(item => item.id === editingPastConferenceId ? record : item) : [...pastConferenceInfo, record];
+      setPastConferenceInfo(updated);
+      setEditingPastConferenceId(null);
+      setPastConferenceDraftLinks([]);
+      setFormValues({});
+      await savePastConferenceInfo(updated);
+      selectFeature("past-conference-info");
+      return;
+    }
     if (active.id === "add-scientific-session") {
       if (savingScientificSession) return;
       const title = formValues["Session Title"]?.trim() || "";
@@ -1087,6 +1144,11 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     if (active.id === "add-session") {
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
       return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingSessionId ? "Edit Conference Session" : "Add Conference Session"}</h1><p>Changes synchronize to the selected event website schedule.</p></div></div><section className="employee-form-card"><div className="employee-form-grid"><label><span>Day</span><select value={formValues.Day ?? scheduleDays[0] ?? "Day 1"} onChange={event => { if (event.target.value === "__add_day__") { const next = `Day ${scheduleDays.length + 1}`; const label = window.prompt("Enter the next schedule day label", next)?.trim(); if (label && !scheduleDays.includes(label)) { setScheduleDays(current => [...current, label]); setValue("Day", label); } } else { const selectedDay = event.target.value; setValue("Day", selectedDay); const existingDayDate = sessionRows.find(item => item.day === selectedDay && item.date)?.date; if (existingDayDate) setValue("Date", existingDayDate); } }}>{scheduleDays.map(day => <option key={day}>{day}</option>)}<option value="__add_day__">＋ Add another schedule day</option></select><small className="employee-form-help">Ten days are available by default. Use the last option to add another schedule day.</small></label><label><span>Date</span><input type="date" value={sessionDateToInput(formValues.Date ?? "")} onChange={event => setValue("Date", sessionDateToDisplay(event.target.value))} /></label><label><span>Time</span><input list="session-time-options" value={formValues.Time ?? ""} onChange={event => setValue("Time", event.target.value)} placeholder="Select or type 09:00–10:30" /><datalist id="session-time-options"><option value="08:00–09:00" /><option value="09:00–10:30" /><option value="10:30–11:00" /><option value="11:00–12:30" /><option value="13:30–15:00" /><option value="15:00–16:30" /></datalist><small className="employee-form-help">Choose a suggested time or enter a custom time manually.</small></label><label><span>Session title</span><input value={formValues.Title ?? ""} onChange={event => setValue("Title", event.target.value)} /></label><label><span>Venue / room</span><input value={formValues.Venue ?? ""} onChange={event => setValue("Venue", event.target.value)} /></label><label><span>Speaker</span><input value={formValues.Speaker ?? ""} onChange={event => setValue("Speaker", event.target.value)} /></label><label><span>Status</span><select value={formValues.Status ?? "Draft"} onChange={event => setValue("Status", event.target.value)}><option>Draft</option><option>Published</option><option>Hidden</option></select></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingSessionId(null); selectFeature("conference-sessions"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingSessionId ? "Update Session" : "Add Session"}</button></div></section></>;
+    }
+    if (active.id === "past-conference-info") return <><div className="employee-page-heading employee-feature-heading"><div><h1>Past Conference Information</h1><p>Manage the title, text, images, and direct links shown in the event website section.</p></div><button className="employee-primary-button" type="button" onClick={() => { setEditingPastConferenceId(null); setPastConferenceDraftLinks([]); setFormValues({ Status: "Published" }); selectFeature("add-past-conference-info"); }}><Plus size={15} /> Add Information</button></div>{notice ? <div className="employee-notice" role="status"><Check size={16} /> {notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}><X size={15} /></button></div> : null}<section className="employee-table-card"><div className="employee-table-wrap"><table><thead><tr><th>S.No</th><th>Title</th><th>Text</th><th>Image</th><th>Links</th><th>Status</th><th>Action</th></tr></thead><tbody>{pastConferenceInfo.map((record, index) => <tr key={record.id}><td>{index + 1}</td><td><strong>{record.title}</strong></td><td>{record.text || "—"}</td><td>{record.imageUrl ? <img className="employee-media-thumb" src={record.imageUrl} alt={record.title} /> : "—"}</td><td>{record.links.length ? record.links.map(link => <div key={link.id}><a href={link.url} target="_blank" rel="noreferrer">{link.label}</a></div>) : "—"}</td><td><span className="employee-status-pill">{record.status}</span></td><td><div className="employee-row-actions"><button className="employee-row-action" type="button" onClick={() => { setEditingPastConferenceId(record.id); setPastConferenceDraftLinks(record.links); setFormValues({ Title: record.title, Text: record.text, "Image URL": record.imageUrl, Status: record.status }); selectFeature("add-past-conference-info"); }}>Edit</button><button className="employee-row-delete employee-icon-delete" type="button" aria-label={`Delete ${record.title}`} onClick={() => { if (window.confirm(`Delete ${record.title}?`)) { const updated = pastConferenceInfo.filter(item => item.id !== record.id); setPastConferenceInfo(updated); void savePastConferenceInfo(updated); } }}><Trash2 size={16} /></button></div></td></tr>)}{pastConferenceInfo.length === 0 ? <tr><td colSpan={7}>No Past Conference Information records. Add one to publish it.</td></tr> : null}</tbody></table></div></section></>;
+    if (active.id === "add-past-conference-info") {
+      const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
+      return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingPastConferenceId ? "Edit Past Conference Information" : "Add Past Conference Information"}</h1><p>These values are saved in the event database and rendered on the subdomain website.</p></div></div>{notice ? <div className="employee-notice" role="status"><Check size={16} /> {notice}</div> : null}<section className="employee-form-card"><div className="employee-form-grid"><label><span>Title</span><input value={formValues.Title ?? ""} onChange={event => setValue("Title", event.target.value)} placeholder="Biofuels 2026" /></label><label><span>Image URL or upload</span><input value={formValues["Image URL"] ?? ""} onChange={event => setValue("Image URL", event.target.value)} placeholder="/event-site/uploads/gallery/example.jpg" /></label><label><span>Upload image</span><input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setValue("Image URL", String(reader.result ?? "")); reader.readAsDataURL(file); }} />{formValues["Image URL"] ? <img className="employee-media-form-preview" src={formValues["Image URL"]} alt="Past conference preview" /> : null}</label><label><span>Status</span><select value={formValues.Status ?? "Published"} onChange={event => setValue("Status", event.target.value)}><option>Published</option><option>Draft</option><option>Hidden</option></select></label><label className="employee-form-wide"><span>Text</span><textarea rows={8} value={formValues.Text ?? ""} onChange={event => setValue("Text", event.target.value)} placeholder="Describe this past conference." /></label></div><section className="employee-form-card" style={{ marginTop: 20 }}><div className="employee-form-card-heading"><div><h2>Links</h2><p>Add as many direct links as this record needs.</p></div><button className="employee-secondary-button" type="button" onClick={() => setPastConferenceDraftLinks(current => [...current, { id: `past-link-${Date.now()}`, label: "New link", url: "#" }])}><Plus size={14} /> Add link</button></div>{pastConferenceDraftLinks.map((link, index) => <div className="employee-setting-card" key={link.id}><div className="employee-form-card-heading"><strong>Link {index + 1}</strong><button className="employee-row-delete employee-icon-delete" type="button" onClick={() => setPastConferenceDraftLinks(current => current.filter(item => item.id !== link.id))} aria-label={`Delete ${link.label}`}><Trash2 size={15} /></button></div><label><span>Link name</span><input value={link.label} onChange={event => setPastConferenceDraftLinks(current => current.map(item => item.id === link.id ? { ...item, label: event.target.value } : item))} /></label><label><span>Direct URL</span><input type="url" value={link.url} onChange={event => setPastConferenceDraftLinks(current => current.map(item => item.id === link.id ? { ...item, url: event.target.value } : item))} /></label></div>)}</section><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingPastConferenceId(null); selectFeature("past-conference-info"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingPastConferenceId ? "Update Information" : "Save Information"}</button></div></section></>;
     }
     if (active.id === "website-preview") return <><div className="employee-page-heading employee-feature-heading"><div><h1>Website Preview</h1><p>{eventTitle || "Imported conference website template used for event subdomains."}</p></div></div><div className="employee-website-standalone-preview"><iframe title="Imported event website preview" src={`/event-site/index.html?event=${eventId}`} onLoad={event => applyWebsiteConfig(eventId, event.currentTarget)} /></div></>;
     if (active.id === "website-editor") return <WebsiteEditor eventId={eventId} eventTitle={eventTitle || username || "Global event website"} initialSectionId={websiteSelectedSection ?? undefined} onBack={() => selectFeature("website-preview")} onHome={() => selectFeature("dashboard")} onSectionSelected={setWebsiteSelectedSection} onSaved={message => setNotice(message)} />;
