@@ -29,7 +29,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { WorkspaceHeader, WorkspaceFooter } from "@/components/WorkspaceChrome";
 import WebsiteEditor, { defaultContent } from "@/components/WebsiteEditor";
 import { persistServerState } from "@/lib/serverState";
@@ -294,43 +294,7 @@ const rowsByFeature: Record<string, Row[]> = {
   boardmembers: [{ title: "Editorial board", status: "0 members", meta: "Active", note: "No members added yet" }],
   "events-list": [{ title: "Velentra Annual Conference 2027", status: "In progress", meta: "Oct 14–16, 2027", note: "Main conference website" }],
   "conference-sessions": [{ title: "Opening keynote", status: "Draft", meta: "Day 1 • Main hall", note: "Speaker not assigned" }],
-  "scientific-session-list": [
-    { title: "Sustainable Aviation Fuels & Green Diesel", status: "Active", meta: "Just now", note: "Explore sustainable aviation fuel pathways.", details: { Link: "/program/scientific-sessions/sustainable-aviation-fuels-green-diesel", Description: "Explore sustainable aviation fuel pathways and green diesel technologies." } },
-    { title: "Biofuels: Production & Technologies", status: "Active", meta: "Just now", note: "Production technologies and innovations.", details: { Link: "/program/scientific-sessions/biofuels-production-technologies", Description: "Production technologies and innovations across biofuels." } },
-    { title: "Algae-Based Biofuels & Bioproducts", status: "Active", meta: "Just now", note: "Algae-based biofuels and bioproducts.", details: { Link: "/program/scientific-sessions/algae-based-biofuels-bioproducts", Description: "Algae-based biofuels and bioproducts." } },
-    { title: "Bioethanol, Biodiesel & Biogas Production Technologies", status: "Active", meta: "Just now", note: "Production technologies.", details: { Link: "/program/scientific-sessions/bioethanol-biodiesel-biogas-production-technologies", Description: "Bioethanol, biodiesel, and biogas production technologies." } },
-    { title: "Lignocellulosic Biomass for Biofuel Production", status: "Active", meta: "Just now", note: "Lignocellulosic biomass research.", details: { Link: "/program/scientific-sessions/lignocellulosic-biomass-for-biofuel-production", Description: "Lignocellulosic biomass for biofuel production." } },
-    { title: "Biorefineries & Integrated Biomass Processing", status: "Active", meta: "Just now", note: "Integrated biomass processing.", details: { Link: "/program/scientific-sessions/biorefineries-integrated-biomass-processing", Description: "Biorefineries and integrated biomass processing." } },
-    { title: "AI & Machine Learning Applications in Bioenergy", status: "Active", meta: "Just now", note: "AI applications in bioenergy.", details: { Link: "/program/scientific-sessions/ai-machine-learning-applications-in-bioenergy", Description: "Artificial intelligence and machine learning applications in bioenergy." } },
-    { title: "Microbial & Synthetic Biology Approaches for Biofuel Synthesis", status: "Active", meta: "Just now", note: "Microbial and synthetic biology.", details: { Link: "/program/scientific-sessions/microbial-synthetic-biology-approaches-for-biofuel-synthesis", Description: "Microbial and synthetic biology approaches for biofuel synthesis." } },
-    { title: "Pyrolysis, Gasification & Hydrothermal Liquefaction of Biomass", status: "Active", meta: "Just now", note: "Thermochemical conversion.", details: { Link: "/program/scientific-sessions/pyrolysis-gasification-hydrothermal-liquefaction-of-biomass", Description: "Pyrolysis, gasification, and hydrothermal liquefaction of biomass." } },
-    { title: "Carbon Capture & Utilization in Biofuel Processes", status: "Active", meta: "Just now", note: "Carbon capture and utilization.", details: { Link: "/program/scientific-sessions/carbon-capture-utilization-in-biofuel-processes", Description: "Carbon capture and utilization in biofuel processes." } },
-    { title: "Anaerobic Digestion & Biogas Upgrading Technologies", status: "Active", meta: "Just now", note: "Anaerobic digestion and biogas.", details: { Link: "/program/scientific-sessions/anaerobic-digestion-biogas-upgrading-technologies", Description: "Anaerobic digestion and biogas upgrading technologies." } },
-    { title: "Hydrogen Production from Biomass & Bioenergy Applications", status: "Active", meta: "Just now", note: "Biomass hydrogen production.", details: { Link: "/program/scientific-sessions/hydrogen-production-from-biomass-bioenergy-applications", Description: "Hydrogen production from biomass and bioenergy applications." } },
-    { title: "Waste-to-Energy: Agricultural & Industrial Waste Conversion", status: "Active", meta: "Just now", note: "Waste-to-energy conversion.", details: { Link: "/program/scientific-sessions/waste-to-energy-agricultural-industrial-waste-conversion", Description: "Agricultural and industrial waste-to-energy conversion." } },
-    { title: "Life Cycle Assessment & Carbon Footprint of Biofuels", status: "Active", meta: "Just now", note: "Life-cycle and carbon assessment.", details: { Link: "/program/scientific-sessions/life-cycle-assessment-carbon-footprint-of-biofuels", Description: "Life-cycle assessment and carbon footprint of biofuels." } },
-    { title: "Biofuels & Climate Change Mitigation Strategies", status: "Active", meta: "Just now", note: "Climate change mitigation.", details: { Link: "/program/scientific-sessions/biofuels-climate-change-mitigation-strategies", Description: "Biofuels and climate change mitigation strategies." } },
-    { title: "Biomass Feedstocks and Energy Crops", status: "Active", meta: "Default website", note: "Feedstocks and energy crops.", details: { Link: "/program/scientific-sessions/biomass-feedstocks-energy-crops", Description: "Biomass feedstocks, energy crops, and sustainable resource development." } },
-    { title: "Bioethanol Production and Technologies", status: "Active", meta: "Default website", note: "Bioethanol production.", details: { Link: "/program/scientific-sessions/bioethanol-production-technologies", Description: "Advances in bioethanol production technologies and sustainable processing." } },
-    { title: "Biodiesel Production and Applications", status: "Active", meta: "Default website", note: "Biodiesel production.", details: { Link: "/program/scientific-sessions/biodiesel-production-applications", Description: "Biodiesel production pathways, quality, applications, and commercialization." } },
-    { title: "Advanced Cellulosic Biofuels", status: "Active", meta: "Default website", note: "Cellulosic biofuels.", details: { Link: "/program/scientific-sessions/advanced-cellulosic-biofuels", Description: "Advanced cellulosic biofuel technologies and conversion of lignocellulosic resources." } },
-    { title: "Algal Biofuels and Bioproducts", status: "Active", meta: "Default website", note: "Algal biofuels.", details: { Link: "/program/scientific-sessions/algal-biofuels-bioproducts", Description: "Algal cultivation, conversion, biofuels, and high-value bioproducts." } },
-    { title: "Biogas and Biomethane Technologies", status: "Active", meta: "Default website", note: "Biogas and biomethane.", details: { Link: "/program/scientific-sessions/biogas-biomethane-technologies", Description: "Biogas production, biomethane upgrading, and renewable gas applications." } },
-    { title: "Biohydrogen Production and Applications", status: "Active", meta: "Default website", note: "Biohydrogen.", details: { Link: "/program/scientific-sessions/biohydrogen-production-applications", Description: "Biological hydrogen production pathways, systems, and energy applications." } },
-    { title: "Sustainable Aviation Fuels", status: "Active", meta: "Default website", note: "Sustainable aviation fuels.", details: { Link: "/program/scientific-sessions/sustainable-aviation-fuels", Description: "Sustainable aviation fuels, feedstocks, conversion technologies, and policy." } },
-    { title: "Thermochemical Conversion of Biomass", status: "Active", meta: "Default website", note: "Thermochemical conversion.", details: { Link: "/program/scientific-sessions/thermochemical-conversion-biomass", Description: "Pyrolysis, gasification, combustion, and other thermochemical biomass conversion routes." } },
-    { title: "Biochemical Conversion Processes", status: "Active", meta: "Default website", note: "Biochemical conversion.", details: { Link: "/program/scientific-sessions/biochemical-conversion-processes", Description: "Enzymatic, fermentation, and biological conversion processes for bioenergy." } },
-    { title: "Biorefinery Design and Integration", status: "Active", meta: "Default website", note: "Biorefinery design.", details: { Link: "/program/scientific-sessions/biorefinery-design-integration", Description: "Integrated biorefinery design, process optimization, and co-product development." } },
-    { title: "Enzyme Engineering for Bioenergy", status: "Active", meta: "Default website", note: "Enzyme engineering.", details: { Link: "/program/scientific-sessions/enzyme-engineering-bioenergy", Description: "Enzyme discovery, engineering, and applications in biofuel production." } },
-    { title: "Microbial Engineering and Synthetic Biology", status: "Active", meta: "Default website", note: "Microbial engineering.", details: { Link: "/program/scientific-sessions/microbial-engineering-synthetic-biology", Description: "Microbial engineering and synthetic biology for sustainable biofuel synthesis." } },
-    { title: "Waste-to-Energy Pathways", status: "Active", meta: "Default website", note: "Waste-to-energy.", details: { Link: "/program/scientific-sessions/waste-to-energy-pathways", Description: "Agricultural, municipal, and industrial waste conversion into renewable energy." } },
-    { title: "Life Cycle Assessment of Biofuels", status: "Active", meta: "Default website", note: "Life-cycle assessment.", details: { Link: "/program/scientific-sessions/life-cycle-assessment-biofuels", Description: "Life-cycle assessment, sustainability indicators, and environmental performance of biofuels." } },
-    { title: "Techno-Economic Assessment", status: "Active", meta: "Default website", note: "Techno-economic analysis.", details: { Link: "/program/scientific-sessions/techno-economic-assessment", Description: "Techno-economic assessment and scale-up of bioenergy technologies." } },
-    { title: "Bioenergy Policy and Regulation", status: "Active", meta: "Default website", note: "Policy and regulation.", details: { Link: "/program/scientific-sessions/bioenergy-policy-regulation", Description: "Bioenergy policy, regulation, markets, incentives, and deployment strategies." } },
-    { title: "Circular Bioeconomy and Sustainable Development", status: "Active", meta: "Default website", note: "Circular bioeconomy.", details: { Link: "/program/scientific-sessions/circular-bioeconomy-sustainable-development", Description: "Circular bioeconomy models and sustainable development through renewable biological resources." } },
-    { title: "Renewable Energy Systems and Bioenergy", status: "Active", meta: "Default website", note: "Renewable energy systems.", details: { Link: "/program/scientific-sessions/renewable-energy-systems-bioenergy", Description: "Integration of bioenergy with renewable energy systems and low-carbon infrastructure." } },
-    { title: "Emerging Innovations in Biofuels and Bioenergy", status: "Active", meta: "Default website", note: "Emerging innovations.", details: { Link: "/program/scientific-sessions/emerging-innovations-biofuels-bioenergy", Description: "Emerging innovations, research directions, and future opportunities in biofuels and bioenergy." } },
-  ],
+  "scientific-session-list": [],
   "testimonials-list": [{ title: "A clear, confident conference experience", status: "Draft", meta: "Written testimonial", note: "Not published" }],
   "video-testimonials": [{ title: "Why we return to Velentra", status: "Ready", meta: "02:14", note: "Video review pending" }],
   "email-search": [{ title: "Search the registration directory", status: "Ready", meta: "400 records", note: "Use the search field above" }],
@@ -479,8 +443,10 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [genericPage, setGenericPage] = useState(1);
   const [notice, setNotice] = useState("");
   const [savedRows, setSavedRows] = useState<Record<string, Row[]>>(() => { try { const parsed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || sessionStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || "{}"); return Object.prototype.hasOwnProperty.call(parsed, "scientific-session-list") ? parsed : { ...parsed, "scientific-session-list": [] }; } catch { return { "scientific-session-list": [] }; } });
+  const skipScientificPersistenceEffects = useRef(0);
   const [deletedRows, setDeletedRows] = useState<Record<string, string[]>>({});
   useEffect(() => {
+    if (skipScientificPersistenceEffects.current > 0) { skipScientificPersistenceEffects.current -= 1; return; }
     try {
       const serialized = JSON.stringify(savedRows);
       localStorage.setItem(`velentra-managed-media-${eventId || "global"}`, serialized);
@@ -489,6 +455,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     } catch { /* Preview storage can be unavailable. */ }
   }, [eventId, savedRows]);
   useEffect(() => {
+    if (skipScientificPersistenceEffects.current > 0) { skipScientificPersistenceEffects.current -= 1; return; }
     try {
       const rows = savedRows["scientific-session-list"];
       if (!rows) return;
@@ -549,6 +516,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-session-sync" }, "*"));
   };
   const persistScientificSessions = async (rows: Row[]) => {
+    skipScientificPersistenceEffects.current += 2;
     const managedKey = `velentra-managed-media-${eventId || "global"}`;
     const sectionKey = `velentra-section-content-${eventId || "global"}`;
     const managedSerialized = JSON.stringify({ ...savedRows, "scientific-session-list": rows });

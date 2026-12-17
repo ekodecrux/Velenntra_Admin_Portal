@@ -85,15 +85,7 @@
       const eventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
       const isEmbeddedPreview = window.location.pathname === '/event-site' || window.location.pathname.startsWith('/event-site/');
       const isStandaloneScientificTemplate = window.location.pathname === '/event-site/scientific-session-detail.html';
-      const mirroredScientificSlugs = new Set([
-        'sustainable-aviation-fuels-green-diesel', 'biofuels-production-technologies', 'algae-based-biofuels-bioproducts',
-        'bioethanol-biodiesel-biogas-production-technologies', 'lignocellulosic-biomass-for-biofuel-production',
-        'biorefineries-integrated-biomass-processing', 'ai-machine-learning-applications-in-bioenergy',
-        'microbial-synthetic-biology-approaches-for-biofuel-synthesis', 'pyrolysis-gasification-hydrothermal-liquefaction-of-biomass',
-        'carbon-capture-utilization-in-biofuel-processes', 'anaerobic-digestion-biogas-upgrading-technologies',
-        'hydrogen-production-from-biomass-bioenergy-applications', 'waste-to-energy-agricultural-industrial-waste-conversion',
-        'life-cycle-assessment-carbon-footprint-of-biofuels', 'biofuels-climate-change-mitigation-strategies'
-      ]);
+      const mirroredScientificSlugs = new Set();
       const scientificDetailHref = slug => {
         const encodedSlug = encodeURIComponent(slug);
         if (!isEmbeddedPreview) return `/program/scientific-sessions/${encodedSlug}`;
@@ -446,23 +438,24 @@
         if (link) link.href = url;
       });
       const scientificContent = sectionValues['scientific-sessions'] || {};
-      const scientificManagedRows = (() => {
+      const scientificManagedState = (() => {
         try {
           const managed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId}`) || sessionStorage.getItem(`velentra-managed-media-${eventId}`) || '{}');
-          return Array.isArray(managed['scientific-session-list']) ? managed['scientific-session-list'] : [];
-        } catch { return []; }
+          return { exists: Object.prototype.hasOwnProperty.call(managed, 'scientific-session-list'), rows: Array.isArray(managed['scientific-session-list']) ? managed['scientific-session-list'] : [] };
+        } catch { return { exists: false, rows: [] }; }
       })();
+      const scientificManagedRows = scientificManagedState.rows;
       const scientificManagedItems = scientificManagedRows.map(row => ({
         title: row.details?.['Session Title'] || row.title || '',
         link: row.details?.['Session Title'] && row.details?.Link && row.details?.Link.split('/').pop() !== String(row.details['Session Title']).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
           ? `/program/scientific-sessions/${String(row.details['Session Title']).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`
           : (row.details?.Link || row.Link || ''),
         description: row.details?.['Session Description'] || row.details?.Description || row.note || '',
-        fullDescription: row.details?.['Full Session Description'] || row.details?.['Session Description'] || row.details?.Description || row.note || '',
+        fullDescription: row.details?.['Full Session Description'] || '',
         isNew: row.details?.__managedScientificSession === 'true',
         status: row.status || 'Active'
       })).filter(item => item.title);
-      const scientificItems = [...(Array.isArray(scientificContent.items) ? scientificContent.items : [])];
+      const scientificItems = scientificManagedState.exists ? [] : [...(Array.isArray(scientificContent.items) ? scientificContent.items : [])];
       scientificManagedItems.forEach(item => {
         const existingIndex = scientificItems.findIndex(existing => existing.title === item.title);
         if (existingIndex >= 0) scientificItems[existingIndex] = { ...scientificItems[existingIndex], ...item };
@@ -536,8 +529,9 @@
           });
         }
       }
+      const scientificList = document.querySelector('.sessions-new ul.scientific');
+      if (scientificList && scientificManagedState.exists) scientificList.innerHTML = '';
       if (scientificItems.length) {
-        const scientificList = document.querySelector('.sessions-new ul.scientific');
         if (scientificList) {
           const existingLinks = new Map(Array.from(scientificList.querySelectorAll('a')).map(anchor => [anchor.textContent.trim(), anchor.getAttribute('href') || '']));
           const visibleScientificItems = scientificItems.filter(item => (item.status || 'Active') !== 'Hidden').slice().sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew))).slice(0, 15);
