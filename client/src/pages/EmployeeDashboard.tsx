@@ -478,7 +478,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [search, setSearch] = useState("");
   const [genericPage, setGenericPage] = useState(1);
   const [notice, setNotice] = useState("");
-  const [savedRows, setSavedRows] = useState<Record<string, Row[]>>(() => { try { return JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || sessionStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || "{}"); } catch { return {}; } });
+  const [savedRows, setSavedRows] = useState<Record<string, Row[]>>(() => { try { const parsed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || sessionStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || "{}"); return Object.prototype.hasOwnProperty.call(parsed, "scientific-session-list") ? parsed : { ...parsed, "scientific-session-list": [] }; } catch { return { "scientific-session-list": [] }; } });
   const [deletedRows, setDeletedRows] = useState<Record<string, string[]>>({});
   useEffect(() => {
     try {
@@ -494,7 +494,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       if (!rows) return;
       const key = `velentra-section-content-${eventId || "global"}`;
       const current = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "{}");
-      current["scientific-sessions"] = { ...(current["scientific-sessions"] || {}), items: rows.map(row => ({ title: row.title, link: row.details?.Link || "", description: row.details?.["Session Description"] || row.details?.Description || "", fullDescription: row.details?.["Full Session Description"] || row.details?.Description || "", relatedSessions: rows.filter(other => other.title !== row.title && other.status !== "Hidden").map(other => other.title), isNew: row.details?.__managedScientificSession === "true", status: row.status })) };
+      current["scientific-sessions"] = { ...(current["scientific-sessions"] || {}), items: rows.map(row => ({ title: row.title, link: row.details?.Link || "", description: row.details?.["Session Description"] || "", fullDescription: row.details?.["Full Session Description"] || "", relatedSessions: rows.filter(other => other.title !== row.title && other.status !== "Hidden").map(other => other.title), isNew: row.details?.__managedScientificSession === "true", status: row.status })) };
       const serialized = JSON.stringify(current); localStorage.setItem(key, serialized); sessionStorage.setItem(key, serialized);
       persistServerState(key, eventId || "global", serialized).finally(() => document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*")));
     } catch { /* scoped website storage may be unavailable */ }
@@ -540,6 +540,31 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   });
   const [testimonialView, setTestimonialView] = useState("Default");
   const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
+  const persistConferenceSessions = async (rows: SessionRecord[]) => {
+    const key = `velentra-conference-sessions-${eventId || "global"}`;
+    const serialized = JSON.stringify(rows);
+    localStorage.setItem(key, serialized);
+    sessionStorage.setItem(key, serialized);
+    await persistServerState(key, eventId || "global", serialized);
+    document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-session-sync" }, "*"));
+  };
+  const persistScientificSessions = async (rows: Row[]) => {
+    const managedKey = `velentra-managed-media-${eventId || "global"}`;
+    const sectionKey = `velentra-section-content-${eventId || "global"}`;
+    const managedSerialized = JSON.stringify({ ...savedRows, "scientific-session-list": rows });
+    const sectionCurrent = JSON.parse(localStorage.getItem(sectionKey) || sessionStorage.getItem(sectionKey) || "{}");
+    const items = rows.map(row => ({ title: row.title, link: row.details?.Link || "", description: row.details?.["Session Description"] || "", fullDescription: row.details?.["Full Session Description"] || "", relatedSessions: rows.filter(other => other.title !== row.title && other.status !== "Hidden").map(other => other.title), isNew: row.details?.__managedScientificSession === "true", status: row.status }));
+    const sectionSerialized = JSON.stringify({ ...sectionCurrent, "scientific-sessions": { ...(sectionCurrent["scientific-sessions"] || {}), items } });
+    localStorage.setItem(managedKey, managedSerialized);
+    sessionStorage.setItem(managedKey, managedSerialized);
+    localStorage.setItem(sectionKey, sectionSerialized);
+    sessionStorage.setItem(sectionKey, sectionSerialized);
+    await Promise.all([
+      persistServerState(managedKey, eventId || "global", managedSerialized),
+      persistServerState(sectionKey, eventId || "global", sectionSerialized),
+    ]);
+    document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
+  };
   useEffect(() => { try { const serialized = JSON.stringify(testimonialRows); localStorage.setItem(testimonialStorageKey(eventId), serialized); sessionStorage.setItem(testimonialStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, testimonialRows]);
   useEffect(() => { try { const serialized = JSON.stringify(galleryRows); localStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); sessionStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, galleryRows]);
   useEffect(() => { try { const serialized = JSON.stringify(videoReviewRows); localStorage.setItem(videoReviewStorageKey(eventId), serialized); sessionStorage.setItem(videoReviewStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, videoReviewRows]);
@@ -580,7 +605,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   useEffect(() => {
     try { const serialized = JSON.stringify(abstractRows); localStorage.setItem(abstractStorageKey(eventId), serialized); sessionStorage.setItem(abstractStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ }
   }, [eventId, abstractRows]);
-  useEffect(() => { try { const serialized = JSON.stringify(sessionRows); localStorage.setItem(`velentra-conference-sessions-${eventId || "global"}`, serialized); sessionStorage.setItem(`velentra-conference-sessions-${eventId || "global"}`, serialized); document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-session-sync" }, "*")); } catch { /* Preview storage can be unavailable. */ } }, [eventId, sessionRows]);
+  useEffect(() => { void persistConferenceSessions(sessionRows).catch(() => { /* Keep the in-memory editor usable if the API is temporarily unavailable. */ }); }, [eventId, sessionRows]);
   useEffect(() => { try { const serialized = JSON.stringify(scheduleDays); localStorage.setItem(`velentra-schedule-days-${eventId || "global"}`, serialized); sessionStorage.setItem(`velentra-schedule-days-${eventId || "global"}`, serialized); } catch { /* Schedule-day storage can be unavailable. */ } }, [eventId, scheduleDays]);
   useEffect(() => {
     const syncEventRecords = () => {
@@ -746,7 +771,6 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     setEditingRow(row);
     setEditingContext(active.id);
     const initialSessionTitle = row.title;
-    const initialFullDescription = row.details?.["Full Session Description"] ?? row.details?.Description ?? "";
     setFormValues({
       ...(row.details ?? {}),
       Name: row.title,
@@ -754,8 +778,8 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       ...(active.id === "scientific-session-list" ? {
         "Session Title": row.title,
         Link: row.details?.Link ?? "",
-        "Session Description": row.details?.["Session Description"] ?? row.details?.Description ?? "",
-        "Full Session Description": row.details?.["Full Session Description"] ?? row.details?.Description ?? "",
+        "Session Description": row.details?.["Session Description"] ?? "",
+        "Full Session Description": row.details?.["Full Session Description"] ?? "",
         "Related Sessions": row.details?.["Related Sessions"] ?? "",
         Status: row.status,
       } : {}),
@@ -770,12 +794,10 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
         const html = await response.text();
         const document = new DOMParser().parseFromString(html, "text/html");
         const websiteTitle = document.querySelector(".session-individual .s-titel, .page-title h1")?.textContent?.trim();
-        const websiteDescription = document.querySelector(".session-individual p")?.textContent?.trim();
-        if (!websiteTitle && !websiteDescription) return;
+        if (!websiteTitle) return;
         setFormValues(current => ({
           ...current,
           ...(websiteTitle && current["Session Title"] === initialSessionTitle ? { "Session Title": websiteTitle } : {}),
-          ...(websiteDescription && current["Full Session Description"] === initialFullDescription ? { "Full Session Description": websiteDescription } : {}),
         }));
       } catch {
         // The editable local row remains available if a mirrored page is unavailable.
@@ -786,10 +808,10 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const deleteRow = (row: Row) => {
     const deletionKeys = [row.title, row.details?.Title, row.details?.["Session Title"], row.details?.Link, row.details?.__scientificSessionSourceTitle].filter(Boolean) as string[];
     setDeletedRows(current => ({ ...current, [active.id]: [...new Set([...(current[active.id] ?? []), ...deletionKeys])] }));
-    setSavedRows(current => {
-      const existing = current[active.id] ?? [];
-      return { ...current, [active.id]: existing.filter(item => !deletionKeys.includes(item.title) && !deletionKeys.includes(item.details?.Title ?? "") && !deletionKeys.includes(item.details?.["Session Title"] ?? "") && !deletionKeys.includes(item.details?.Link ?? "") && !deletionKeys.includes(item.details?.__scientificSessionSourceTitle ?? "")) };
-    });
+    const existing = savedRows[active.id] ?? (active.id === "scientific-session-list" ? rowsByFeature[active.id] ?? [] : []);
+    const updated = existing.filter(item => !deletionKeys.includes(item.title) && !deletionKeys.includes(item.details?.Title ?? "") && !deletionKeys.includes(item.details?.["Session Title"] ?? "") && !deletionKeys.includes(item.details?.Link ?? "") && !deletionKeys.includes(item.details?.__scientificSessionSourceTitle ?? ""));
+    setSavedRows(current => ({ ...current, [active.id]: updated }));
+    if (active.id === "scientific-session-list") void persistScientificSessions(updated).then(() => setNotice("Deleted successfully")).catch(() => setNotice("The Scientific Session could not be deleted. Please try again."));
     window.setTimeout(() => document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*")), 0);
     setNotice(`${row.title} was deleted from this event website.`);
   };
@@ -872,6 +894,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       if (savingScientificSession) return;
       const title = formValues["Session Title"]?.trim() || "";
       if (!title) { setNotice("Enter a session title before saving."); return; }
+      const wasEditing = Boolean(editingRow);
       const scientificSourceTitle = editingRow?.details?.__scientificSessionSourceTitle || editingRow?.title;
       const existing = savedRows["scientific-session-list"] ?? rowsByFeature["scientific-session-list"] ?? [];
       const newRow: Row = {
@@ -883,7 +906,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
           ...formValues,
           Link: scientificSessionUrlFromTitle(title),
           Description: formValues["Session Description"] || "",
-          "Full Session Description": formValues["Full Session Description"] || formValues["Session Description"] || "",
+          "Full Session Description": formValues["Full Session Description"] || "",
           "Related Sessions": "",
           ...(scientificSourceTitle ? { __scientificSessionSourceTitle: scientificSourceTitle } : {}),
           ...(!editingRow ? { __managedScientificSession: "true" } : {}),
@@ -892,28 +915,18 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       const updated = editingRow
         ? existing.map(row => row.title === editingRow.title || row.details?.["Session Title"] === editingRow.title || row.details?.Link === editingRow.details?.Link || (scientificSourceTitle && (row.details?.__scientificSessionSourceTitle === scientificSourceTitle || row.details?.Title === scientificSourceTitle)) ? newRow : row)
         : [...existing, newRow];
-      const items = updated.map(row => ({ title: row.title, link: row.details?.Link || "", description: row.details?.["Session Description"] || row.details?.Description || "", fullDescription: row.details?.["Full Session Description"] || row.details?.["Session Description"] || row.details?.Description || "", relatedSessions: updated.filter(other => other.title !== row.title && other.status !== "Hidden").map(other => other.title), isNew: row.details?.__managedScientificSession === "true", status: row.status }));
-      const managedKey = `velentra-managed-media-${eventId || "global"}`;
-      const sectionKey = `velentra-section-content-${eventId || "global"}`;
       try {
-        const managedSerialized = JSON.stringify({ ...savedRows, "scientific-session-list": updated });
-        const sectionCurrent = JSON.parse(localStorage.getItem(sectionKey) || sessionStorage.getItem(sectionKey) || "{}");
-        const sectionSerialized = JSON.stringify({ ...sectionCurrent, "scientific-sessions": { ...(sectionCurrent["scientific-sessions"] || {}), items } });
-        localStorage.setItem(managedKey, managedSerialized); sessionStorage.setItem(managedKey, managedSerialized);
-        localStorage.setItem(sectionKey, sectionSerialized); sessionStorage.setItem(sectionKey, sectionSerialized);
         setSavingScientificSession(true);
         setSavedRows(current => ({ ...current, "scientific-session-list": updated }));
         setEditingRow(null); setEditingContext(null); setFormValues({});
-        setNotice(`Scientific Session ${editingRow ? "updated" : "added"}; saving to the event website…`);
+        setNotice(`Scientific Session ${wasEditing ? "updated" : "added"}; saving to the event website…`);
+        await persistScientificSessions(updated);
         selectFeature("scientific-session-list");
-        Promise.all([persistServerState(managedKey, eventId || "global", managedSerialized), persistServerState(sectionKey, eventId || "global", sectionSerialized)]).finally(() => {
-          document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
-          setSavingScientificSession(false);
-          setNotice(`Scientific Session ${editingRow ? "updated" : "added"} successfully.`);
-        });
+        setNotice(`Scientific Session ${wasEditing ? "updated" : "added"} successfully.`);
       } catch {
-        setSavingScientificSession(false);
         setNotice("The Scientific Session could not be saved. Please try again.");
+      } finally {
+        setSavingScientificSession(false);
       }
       return;
     }
@@ -940,9 +953,16 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       if (duplicateTime) { setNotice(`This time slot is already used on ${selectedDay}. Choose a different start time.`); return; }
       const existingDayDate = sessionRows.find(item => item.day === selectedDay && item.date)?.date;
       const record: SessionRecord = { id: editingSessionId ?? `session-${Date.now()}`, serial: editingSessionId ? (sessionRows.find(item => item.id === editingSessionId)?.serial ?? sessionRows.length + 1) : sessionRows.length + 1, day: selectedDay, date: existingDayDate ?? formValues.Date ?? "", time: formValues.Time ?? "", title: formValues.Title ?? "", venue: formValues.Venue ?? "", speaker: formValues.Speaker ?? "", status: formValues.Status ?? "Draft" };
-      setSessionRows(current => editingSessionId ? current.map(item => item.id === editingSessionId ? record : item) : [...current, record]);
-      setNotice(`Session ${editingSessionId ? "updated" : "added"} for ${eventTitle || "this event"}.`);
-      setEditingSessionId(null); setFormValues({}); selectFeature("conference-sessions");
+      const wasEditing = Boolean(editingSessionId);
+      const updated = editingSessionId ? sessionRows.map(item => item.id === editingSessionId ? record : item) : [...sessionRows, record];
+      try {
+        setSessionRows(updated);
+        await persistConferenceSessions(updated);
+        setNotice("Saved successfully");
+        setEditingSessionId(null); setFormValues({}); selectFeature("conference-sessions");
+      } catch {
+        setNotice("The session could not be saved. Please try again.");
+      }
       return;
     }
     if (active.id === "add-testimonial") {
@@ -998,7 +1018,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       status: formValues.Status || formValues["Display status"] || "Draft",
       meta: "Just now",
       note: "Created in this employee workspace",
-      details: { ...formValues, ...(returnTarget === "scientific-session-list" ? { Link: scientificLink, ...(scientificSourceTitle ? { __scientificSessionSourceTitle: scientificSourceTitle } : {}), ...(!editingRow ? { __managedScientificSession: "true" } : {}) } : {}), Description: formValues["Session Description"] || formValues.Description || "", "Full Session Description": formValues["Full Session Description"] || formValues["Session Description"] || formValues.Description || "", "Related Sessions": formValues["Related Sessions"] || "", ...(editingRow && ["banner-images", "media-partner"].includes(returnTarget) ? { __managedOriginal: "true" } : {}) },
+      details: { ...formValues, ...(returnTarget === "scientific-session-list" ? { Link: scientificLink, ...(scientificSourceTitle ? { __scientificSessionSourceTitle: scientificSourceTitle } : {}), ...(!editingRow ? { __managedScientificSession: "true" } : {}) } : {}), Description: formValues["Session Description"] || formValues.Description || "", "Full Session Description": formValues["Full Session Description"] || "", "Related Sessions": formValues["Related Sessions"] || "", ...(editingRow && ["banner-images", "media-partner"].includes(returnTarget) ? { __managedOriginal: "true" } : {}) },
     };
     if (["past-conference-info"].includes(returnTarget) || (editingRow && ["banner-images", "media-partner"].includes(returnTarget))) {
       try {
@@ -1123,7 +1143,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
       const title = formValues["Session Title"] ?? "";
       const generatedLink = formValues.Link || scientificSessionUrlFromTitle(title);
-      return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingRow ? "Edit Scientific Session" : "Add New Scientific Session"}</h1><p>{editingRow ? "Update the selected session and keep its website content synchronized." : "Add a scientific session to this event website."}</p></div></div><section className="employee-form-card employee-scientific-session-form"><div className="employee-form-card-heading"><div><h2>{editingRow ? "Edit Scientific Session" : "Add New Scientific Session"}</h2></div></div><div className="employee-form-grid"><label className="employee-form-wide"><span>Session Title</span><input value={title} onChange={event => { const value = event.target.value; setValue("Session Title", value); setValue("Link", scientificSessionUrlFromTitle(value)); }} placeholder="Enter session title" /></label><label className="employee-form-wide"><span>Link (auto-generated)</span><input type="url" value={generatedLink} readOnly /><small className="employee-form-help">The link is generated automatically from the session title.</small></label><label className="employee-form-wide"><span>Session Description</span><textarea rows={4} value={formValues["Session Description"] ?? ""} onChange={event => setValue("Session Description", event.target.value)} placeholder="Short description shown in the session list" /></label><label className="employee-form-wide"><span>Full Session Description</span><textarea rows={9} value={formValues["Full Session Description"] ?? formValues["Session Description"] ?? ""} onChange={event => setValue("Full Session Description", event.target.value)} placeholder="Detailed content shown on the individual session page" /></label><label><span>Status</span><select value={formValues.Status ?? "Active"} onChange={event => setValue("Status", event.target.value)}><option>Active</option><option>Inactive</option><option>Hidden</option></select></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" disabled={savingScientificSession} onClick={() => { setEditingRow(null); setEditingContext(null); setFormValues({}); selectFeature("scientific-session-list"); }}>Cancel</button><button className="employee-primary-button" type="button" disabled={savingScientificSession} onClick={saveForm}>{savingScientificSession ? "Saving…" : <><Check size={16} /> {editingRow ? "Update Session" : "Save Session"}</>}</button></div></section></>;
+      return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingRow ? "Edit Scientific Session" : "Add New Scientific Session"}</h1><p>{editingRow ? "Update the selected session and keep its website content synchronized." : "Add a scientific session to this event website."}</p></div></div><section className="employee-form-card employee-scientific-session-form"><div className="employee-form-card-heading"><div><h2>{editingRow ? "Edit Scientific Session" : "Add New Scientific Session"}</h2></div></div><div className="employee-form-grid"><label className="employee-form-wide"><span>Session Title</span><input value={title} onChange={event => { const value = event.target.value; setValue("Session Title", value); setValue("Link", scientificSessionUrlFromTitle(value)); }} placeholder="Enter session title" /></label><label className="employee-form-wide"><span>Link (auto-generated)</span><input type="url" value={generatedLink} readOnly /><small className="employee-form-help">The link is generated automatically from the session title.</small></label><label className="employee-form-wide"><span>Session Description</span><textarea rows={4} value={formValues["Session Description"] ?? ""} onChange={event => setValue("Session Description", event.target.value)} placeholder="Short description shown in the session list" /></label><label className="employee-form-wide"><span>Full Session Description</span><textarea rows={9} value={formValues["Full Session Description"] ?? ""} onChange={event => setValue("Full Session Description", event.target.value)} placeholder="Detailed content shown on the individual session page" /></label><label><span>Status</span><select value={formValues.Status ?? "Active"} onChange={event => setValue("Status", event.target.value)}><option>Active</option><option>Inactive</option><option>Hidden</option></select></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" disabled={savingScientificSession} onClick={() => { setEditingRow(null); setEditingContext(null); setFormValues({}); selectFeature("scientific-session-list"); }}>Cancel</button><button className="employee-primary-button" type="button" disabled={savingScientificSession} onClick={saveForm}>{savingScientificSession ? "Saving…" : <><Check size={16} /> {editingRow ? "Update Session" : "Save Session"}</>}</button></div></section></>;
     }
     if (active.id === "add-gallery") {
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
@@ -1139,7 +1159,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     if (active.id === "conference-sessions") {
       const query = sessionSearch.trim().toLowerCase();
       const visibleSessions = sessionRows.filter(row => (sessionDayFilter === "All days" || row.day === sessionDayFilter) && (sessionStatusFilter === "All statuses" || row.status === sessionStatusFilter) && (!query || [row.day, row.date, row.time, row.title, row.venue, row.speaker].join(" ").toLowerCase().includes(query))).sort((a, b) => { const dayA = scheduleDays.indexOf(a.day); const dayB = scheduleDays.indexOf(b.day); const orderA = dayA < 0 ? Number.MAX_SAFE_INTEGER : dayA; const orderB = dayB < 0 ? Number.MAX_SAFE_INTEGER : dayB; return orderA - orderB || sessionStartMinutes(a.time) - sessionStartMinutes(b.time); });
-      return <><div className="employee-page-heading employee-feature-heading"><div><h1>Conference Sessions</h1><p>{eventTitle || "Selected event website schedule"}</p></div></div>{notice ? <div className="employee-notice" role="status"><Check size={16} /> {notice}</div> : null}<section className="employee-table-card employee-sessions-card"><div className="employee-table-controls"><strong>Sessions List</strong><span>{visibleSessions.length} of {sessionRows.length} sessions</span><label>Day <select value={sessionDayFilter} onChange={event => setSessionDayFilter(event.target.value)}><option>All days</option>{scheduleDays.map(day => <option key={day}>{day}</option>)}</select></label><label>Status <select value={sessionStatusFilter} onChange={event => setSessionStatusFilter(event.target.value)}><option>All statuses</option><option>Published</option><option>Draft</option><option>Hidden</option></select></label><label className="employee-brochure-search">Search: <input type="search" value={sessionSearch} onChange={event => setSessionSearch(event.target.value)} /></label><button className="employee-primary-button" type="button" onClick={() => { setEditingSessionId(null); setFormValues({ Day: scheduleDays[0] || "Day 1", Status: "Draft" }); selectFeature("add-session"); }}><Plus size={15} /> Add Session</button></div><div className="employee-table-wrap"><table><thead><tr><th>S.No</th><th>Day / Date</th><th>Time</th><th>Session Title</th><th>Venue</th><th>Speaker</th><th>Status</th><th>Action</th></tr></thead><tbody>{visibleSessions.map((row, index) => <tr key={row.id}><td>{index + 1}</td><td>{row.day}<br /><small>{row.date}</small></td><td>{row.time}</td><td><strong>{row.title}</strong></td><td>{row.venue}</td><td>{row.speaker}</td><td><span className="employee-status-pill">{row.status}</span></td><td><div className="employee-row-actions"><button className="employee-row-action" type="button" onClick={() => { setEditingSessionId(row.id); setFormValues({ Day: row.day, Date: row.date, Time: row.time, Title: row.title, Venue: row.venue, Speaker: row.speaker, Status: row.status }); selectFeature("add-session"); }}>Edit</button><button className="employee-row-delete employee-icon-delete" type="button" aria-label={`Delete session ${row.title}`} onClick={() => { if (window.confirm(`Delete session ${row.title}?`)) { setSessionRows(current => current.filter(item => item.id !== row.id)); setNotice("Session deleted from this event website."); } }}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table>{visibleSessions.length === 0 ? <div className="employee-empty">No sessions match the selected filters.</div> : null}</div></section></>;
+      return <><div className="employee-page-heading employee-feature-heading"><div><h1>Conference Sessions</h1><p>{eventTitle || "Selected event website schedule"}</p></div></div>{notice ? <div className="employee-notice" role="status"><Check size={16} /> {notice}</div> : null}<section className="employee-table-card employee-sessions-card"><div className="employee-table-controls"><strong>Sessions List</strong><span>{visibleSessions.length} of {sessionRows.length} sessions</span><label>Day <select value={sessionDayFilter} onChange={event => setSessionDayFilter(event.target.value)}><option>All days</option>{scheduleDays.map(day => <option key={day}>{day}</option>)}</select></label><label>Status <select value={sessionStatusFilter} onChange={event => setSessionStatusFilter(event.target.value)}><option>All statuses</option><option>Published</option><option>Draft</option><option>Hidden</option></select></label><label className="employee-brochure-search">Search: <input type="search" value={sessionSearch} onChange={event => setSessionSearch(event.target.value)} /></label><button className="employee-primary-button" type="button" onClick={() => { setEditingSessionId(null); setFormValues({ Day: scheduleDays[0] || "Day 1", Status: "Draft" }); selectFeature("add-session"); }}><Plus size={15} /> Add Session</button></div><div className="employee-table-wrap"><table><thead><tr><th>S.No</th><th>Day / Date</th><th>Time</th><th>Session Title</th><th>Venue</th><th>Speaker</th><th>Status</th><th>Action</th></tr></thead><tbody>{visibleSessions.map((row, index) => <tr key={row.id}><td>{index + 1}</td><td>{row.day}<br /><small>{row.date}</small></td><td>{row.time}</td><td><strong>{row.title}</strong></td><td>{row.venue}</td><td>{row.speaker}</td><td><span className="employee-status-pill">{row.status}</span></td><td><div className="employee-row-actions"><button className="employee-row-action" type="button" onClick={() => { setEditingSessionId(row.id); setFormValues({ Day: row.day, Date: row.date, Time: row.time, Title: row.title, Venue: row.venue, Speaker: row.speaker, Status: row.status }); selectFeature("add-session"); }}>Edit</button><button className="employee-row-delete employee-icon-delete" type="button" aria-label={`Delete session ${row.title}`} onClick={() => { if (window.confirm(`Delete session ${row.title}?`)) { const updated = sessionRows.filter(item => item.id !== row.id); setSessionRows(updated); void persistConferenceSessions(updated).then(() => setNotice("Deleted successfully")).catch(() => setNotice("The session could not be deleted. Please try again.")); } }}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table>{visibleSessions.length === 0 ? <div className="employee-empty">No sessions match the selected filters.</div> : null}</div></section></>;
     }
     if (active.id === "add-session") {
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
@@ -1156,7 +1176,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     const isSettings = active.kind === "settings";
     const activeFields = fieldSpecs[active.id] ?? (formFields[active.id] ?? settingsFields).map(label => ({ label }));
     const columns = listColumns[active.id] ?? ["Title", "Status", "Updated", "Notes", "Action"];
-    const seededRows = ["banner-images", "past-conference-info", "media-partner"].includes(active.id) ? existingWebsiteRows(active.id, eventId) : (rowsByFeature[active.id] ?? []);
+    const seededRows = ["banner-images", "past-conference-info", "media-partner"].includes(active.id) ? existingWebsiteRows(active.id, eventId) : active.id === "scientific-session-list" ? [] : (rowsByFeature[active.id] ?? []);
     const storedRows = savedRows[active.id] ?? [];
     const normalizedStoredRows = active.id === "scientific-session-list"
       ? storedRows.map(row => {
@@ -1177,7 +1197,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
           return [...cleanStored, ...seededRows.filter(item => !cleanStored.some(row => row.title === item.title && row.details?.__managedOriginal === "true"))];
         })()
       : active.id === "scientific-session-list"
-        ? (normalizedStoredRows.length ? normalizedStoredRows : seededRows)
+        ? (Object.prototype.hasOwnProperty.call(savedRows, "scientific-session-list") ? normalizedStoredRows : seededRows)
         : (storedRows.length ? storedRows : seededRows);
     const rowValue = (row: Row, column: string) => {
       const value = row.details?.[column] ?? (column === "Name" || column === "Name / title" || column === "Event Name" || column === "Title" || column === "Partner" ? row.title : column === "Status" ? row.status : column === "Date" || column === "Updated" ? row.meta : row.note);
