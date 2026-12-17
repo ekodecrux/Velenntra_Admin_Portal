@@ -519,7 +519,8 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     skipScientificPersistenceEffects.current += 2;
     const managedKey = `velentra-managed-media-${eventId || "global"}`;
     const sectionKey = `velentra-section-content-${eventId || "global"}`;
-    const managedSerialized = JSON.stringify({ ...savedRows, "scientific-session-list": rows });
+    const managedCurrent = JSON.parse(localStorage.getItem(managedKey) || sessionStorage.getItem(managedKey) || "{}");
+    const managedSerialized = JSON.stringify({ ...managedCurrent, "scientific-session-list": rows });
     const sectionCurrent = JSON.parse(localStorage.getItem(sectionKey) || sessionStorage.getItem(sectionKey) || "{}");
     const items = rows.map(row => ({ title: row.title, link: row.details?.Link || "", description: row.details?.["Session Description"] || "", fullDescription: row.details?.["Full Session Description"] || "", relatedSessions: rows.filter(other => other.title !== row.title && other.status !== "Hidden").map(other => other.title), isNew: row.details?.__managedScientificSession === "true", status: row.status }));
     const sectionSerialized = JSON.stringify({ ...sectionCurrent, "scientific-sessions": { ...(sectionCurrent["scientific-sessions"] || {}), items } });
@@ -864,7 +865,11 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       if (!title) { setNotice("Enter a session title before saving."); return; }
       const wasEditing = Boolean(editingRow);
       const scientificSourceTitle = editingRow?.details?.__scientificSessionSourceTitle || editingRow?.title;
-      const existing = savedRows["scientific-session-list"] ?? rowsByFeature["scientific-session-list"] ?? [];
+      const managedKey = `velentra-managed-media-${eventId || "global"}`;
+      const persistedManaged = JSON.parse(localStorage.getItem(managedKey) || sessionStorage.getItem(managedKey) || "{}");
+      const existing = Array.isArray(persistedManaged["scientific-session-list"])
+        ? persistedManaged["scientific-session-list"]
+        : (savedRows["scientific-session-list"] ?? rowsByFeature["scientific-session-list"] ?? []);
       const newRow: Row = {
         title,
         status: formValues.Status || "Active",
