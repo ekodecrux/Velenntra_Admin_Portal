@@ -608,7 +608,7 @@
       const mediaRecords = readManagedRecords('media');
       const mediaHeading = [...document.querySelectorAll('h3')].find(node => /media partner/i.test(node.textContent || ''));
       const mediaSection = mediaHeading?.closest('section');
-      const mediaRow = mediaSection?.querySelector('.row');
+      const mediaRow = mediaSection?.querySelector('.row, .velentra-media-carousel');
       if (mediaSection && mediaRow) {
         mediaRow.innerHTML = ''; mediaRow.className = 'velentra-media-carousel';
         const mediaTrack = document.createElement('div'); mediaTrack.className = 'velentra-media-track';
