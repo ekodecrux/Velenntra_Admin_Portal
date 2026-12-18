@@ -9,6 +9,7 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { deleteAppState, deleteEventById, getEventById, listAppState, listEvents, resolveEventBySubdomain, upsertAppState, upsertEvent, type EventRecord } from "../state";
 import { createScientificSession, deleteScientificSession, listScientificSessions, updateScientificSession } from "../scientificSessions";
+import { createMediaPartner, deleteMediaPartner, listMediaPartners, updateMediaPartner } from "../mediaPartners";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -132,6 +133,64 @@ async function startServer() {
     } catch (error) {
       console.error("[Scientific Sessions] Failed to delete session:", error);
       return res.status(500).json({ error: "Unable to delete Scientific Session" });
+    }
+  });
+  app.get("/api/media-partners", async (req, res) => {
+    try {
+      const eventId = typeof req.query.eventId === "string" ? req.query.eventId.trim() : "";
+      if (!eventId) return res.status(400).json({ error: "eventId is required" });
+      const partners = await listMediaPartners(eventId);
+      return res.set("Cache-Control", "no-store").json({ partners });
+    } catch (error) {
+      console.error("[Media Partners] Failed to list media partners:", error);
+      return res.status(500).json({ error: "Unable to load Media Partners" });
+    }
+  });
+  app.post("/api/media-partners", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const eventId = typeof body.eventId === "string" ? body.eventId.trim() : "";
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const logoUrl = typeof body.logoUrl === "string" ? body.logoUrl : "";
+      if (!eventId || !name || !logoUrl) return res.status(400).json({ error: "eventId, name, and logoUrl are required" });
+      const partner = await createMediaPartner({
+        id: crypto.randomUUID(), eventId, serial: Number(body.serial) || 1, name, logoUrl,
+        websiteUrl: typeof body.websiteUrl === "string" ? body.websiteUrl.trim() : "",
+        status: typeof body.status === "string" ? body.status : "Published",
+      });
+      return res.status(201).json({ partner });
+    } catch (error) {
+      console.error("[Media Partners] Failed to create media partner:", error);
+      return res.status(500).json({ error: "Unable to save Media Partner" });
+    }
+  });
+  app.put("/api/media-partners/:id", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const eventId = typeof body.eventId === "string" ? body.eventId.trim() : "";
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const logoUrl = typeof body.logoUrl === "string" ? body.logoUrl : "";
+      if (!eventId || !name || !logoUrl) return res.status(400).json({ error: "eventId, name, and logoUrl are required" });
+      const partner = await updateMediaPartner(String(req.params.id), eventId, {
+        serial: Number(body.serial) || 1, name, logoUrl,
+        websiteUrl: typeof body.websiteUrl === "string" ? body.websiteUrl.trim() : "",
+        status: typeof body.status === "string" ? body.status : "Published",
+      });
+      return partner ? res.json({ partner }) : res.status(404).json({ error: "Media Partner not found" });
+    } catch (error) {
+      console.error("[Media Partners] Failed to update media partner:", error);
+      return res.status(500).json({ error: "Unable to update Media Partner" });
+    }
+  });
+  app.delete("/api/media-partners/:id", async (req, res) => {
+    try {
+      const eventId = typeof req.query.eventId === "string" ? req.query.eventId.trim() : "";
+      if (!eventId) return res.status(400).json({ error: "eventId is required" });
+      await deleteMediaPartner(String(req.params.id), eventId);
+      return res.status(204).end();
+    } catch (error) {
+      console.error("[Media Partners] Failed to delete media partner:", error);
+      return res.status(500).json({ error: "Unable to delete Media Partner" });
     }
   });
   app.get("/api/events/resolve", async (req, res) => {

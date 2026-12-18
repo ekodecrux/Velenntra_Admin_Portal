@@ -41,9 +41,13 @@ type FieldSpec = { label: string; type?: "text" | "email" | "url" | "date" | "co
 
 type Row = { id?: string; serial?: number; title: string; status: string; meta: string; note: string; details?: Record<string, string> };
 type ScientificSessionApiRecord = { id: string; eventId: string; serial: number; title: string; status: string; meta: string; note: string; details: Record<string, string> };
+type MediaPartnerApiRecord = { id: string; eventId: string; serial: number; name: string; logoUrl: string; websiteUrl: string; status: string; createdAt?: string; updatedAt?: string };
 
 function scientificSessionApiRow(record: ScientificSessionApiRecord): Row {
   return { id: record.id, serial: record.serial, title: record.title, status: record.status, meta: record.meta, note: record.note, details: record.details };
+}
+function mediaPartnerApiRow(record: MediaPartnerApiRecord): Row {
+  return { id: record.id, serial: record.serial, title: record.name, status: record.status, meta: record.updatedAt || record.createdAt || "Just now", note: record.websiteUrl, details: { Logo: record.logoUrl, "Logo URL": record.logoUrl, "Website URL": record.websiteUrl } };
 }
 type TestimonialRecord = { id: string; name: string; comment: string; image: string; designation: string; status: string; position: string };
 type BrochureRecord = { id: string; serial: number; date: string; name: string; email: string; country: string; phone: string; address: string; href: string; isDownload?: boolean };
@@ -450,6 +454,8 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [savedRows, setSavedRows] = useState<Record<string, Row[]>>(() => { try { const parsed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || sessionStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || "{}"); const { ["scientific-session-list"]: _legacyScientificRows, ...otherRows } = parsed; return otherRows; } catch { return {}; } });
   const [scientificRows, setScientificRows] = useState<Row[]>([]);
   const [scientificSessionsLoading, setScientificSessionsLoading] = useState(false);
+  const [mediaPartnerRows, setMediaPartnerRows] = useState<Row[]>([]);
+  const [mediaPartnersLoading, setMediaPartnersLoading] = useState(false);
   const [deletedRows, setDeletedRows] = useState<Record<string, string[]>>({});
   const loadScientificSessions = async () => {
     setScientificSessionsLoading(true);
@@ -464,6 +470,19 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     }
   };
   useEffect(() => { void loadScientificSessions().catch(error => setNotice(error instanceof Error ? error.message : "Unable to load Scientific Sessions")); }, [eventId]);
+  const loadMediaPartners = async () => {
+    setMediaPartnersLoading(true);
+    try {
+      const response = await fetch(`/api/media-partners?eventId=${encodeURIComponent(eventId || "global")}`, { credentials: "same-origin", cache: "no-store" });
+      const payload = await response.json() as { partners?: MediaPartnerApiRecord[]; error?: string };
+      if (!response.ok) throw new Error(payload.error || "Unable to load Media Partners");
+      setMediaPartnerRows((payload.partners || []).map(mediaPartnerApiRow));
+      return payload.partners || [];
+    } finally {
+      setMediaPartnersLoading(false);
+    }
+  };
+  useEffect(() => { void loadMediaPartners().catch(error => setNotice(error instanceof Error ? error.message : "Unable to load Media Partners")); }, [eventId]);
   useEffect(() => {
     try {
       const serialized = JSON.stringify(savedRows);
@@ -739,6 +758,12 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
         "Related Sessions": row.details?.["Related Sessions"] ?? "",
         Status: row.status,
       } : {}),
+      ...(active.id === "media-partner" ? {
+        "Partner name": row.title,
+        Logo: row.details?.Logo ?? row.details?.["Logo URL"] ?? "",
+        "Website URL": row.details?.["Website URL"] ?? "",
+        Status: row.status,
+      } : {}),
     });
     selectFeature(target);
     if (active.id === "scientific-session-list") {
@@ -771,6 +796,18 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
         setNotice("Deleted successfully");
       } catch (error) {
         setNotice(error instanceof Error ? error.message : "The Scientific Session could not be deleted. Please try again.");
+      }
+      return;
+    }
+    if (active.id === "media-partner" && row.id) {
+      try {
+        const response = await fetch(`/api/media-partners/${encodeURIComponent(row.id)}?eventId=${encodeURIComponent(eventId || "global")}`, { method: "DELETE", credentials: "same-origin" });
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        if (!response.ok) throw new Error(result.error || "Unable to delete Media Partner");
+        await loadMediaPartners();
+        setNotice("Media Partner deleted successfully.");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "The Media Partner could not be deleted. Please try again.");
       }
       return;
     }
@@ -855,6 +892,34 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       setFormValues({});
       await savePastConferenceInfo(updated);
       selectFeature("past-conference-info");
+      return;
+    }
+    if (active.id === "add-media-partner") {
+      if (mediaPartnersLoading) return;
+      const name = formValues["Partner name"]?.trim() || "";
+      const logoUrl = formValues.Logo || formValues["Logo URL"] || "";
+      if (!name) { setNotice("Enter a media partner name before saving."); return; }
+      if (!logoUrl) { setNotice("Upload a media partner logo before saving."); return; }
+      const existingRecord = editingRow?.id ? mediaPartnerRows.find(row => row.id === editingRow.id) : undefined;
+      const payload = {
+        eventId: eventId || "global",
+        serial: existingRecord?.serial || (editingRow ? mediaPartnerRows.findIndex(row => row.id === editingRow.id) + 1 : mediaPartnerRows.length + 1),
+        name,
+        logoUrl,
+        websiteUrl: formValues["Website URL"] || "",
+        status: formValues.Status || "Published",
+      };
+      try {
+        const response = await fetch(editingRow?.id ? `/api/media-partners/${encodeURIComponent(editingRow.id)}` : "/api/media-partners", { method: editingRow?.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(payload) });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error || "Unable to save Media Partner");
+        await loadMediaPartners();
+        setEditingRow(null); setEditingContext(null); setFormValues({});
+        selectFeature("media-partner");
+        setNotice(`Media Partner ${editingRow ? "updated" : "added"} successfully.`);
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "The Media Partner could not be saved. Please try again.");
+      }
       return;
     }
     if (active.id === "add-scientific-session") {
@@ -1145,8 +1210,8 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     const isSettings = active.kind === "settings";
     const activeFields = fieldSpecs[active.id] ?? (formFields[active.id] ?? settingsFields).map(label => ({ label }));
     const columns = listColumns[active.id] ?? ["Title", "Status", "Updated", "Notes", "Action"];
-    const seededRows = ["banner-images", "past-conference-info", "media-partner"].includes(active.id) ? existingWebsiteRows(active.id, eventId) : active.id === "scientific-session-list" ? [] : (rowsByFeature[active.id] ?? []);
-    const storedRows = active.id === "scientific-session-list" ? scientificRows : (savedRows[active.id] ?? []);
+    const seededRows = ["banner-images", "past-conference-info"].includes(active.id) ? existingWebsiteRows(active.id, eventId) : ["scientific-session-list", "media-partner"].includes(active.id) ? [] : (rowsByFeature[active.id] ?? []);
+    const storedRows = active.id === "scientific-session-list" ? scientificRows : active.id === "media-partner" ? mediaPartnerRows : (savedRows[active.id] ?? []);
     const normalizedStoredRows = active.id === "scientific-session-list"
       ? storedRows.map(row => {
           const title = row.details?.["Session Title"] || row.title;
@@ -1159,7 +1224,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
             : row;
         })
       : storedRows;
-    const rows = ["banner-images", "media-partner"].includes(active.id)
+    const rows = ["banner-images"].includes(active.id)
       ? (() => {
           const seed = seededRows[0];
           const cleanStored = storedRows.filter(row => row.title !== seed?.title || row.details?.__managedOriginal === "true");

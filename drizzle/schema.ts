@@ -59,3 +59,20 @@ export const scientificSessions = mysqlTable("scientific_sessions", {
 
 export type ScientificSession = typeof scientificSessions.$inferSelect;
 export type InsertScientificSession = typeof scientificSessions.$inferInsert;
+
+export const mediaPartners = mysqlTable("media_partners", {
+  id: varchar("id", { length: 128 }).primaryKey(),
+  eventId: varchar("eventId", { length: 128 }).notNull(),
+  serial: int("serial").notNull().default(1),
+  name: varchar("name", { length: 500 }).notNull(),
+  logoUrl: longtext("logoUrl").notNull(),
+  websiteUrl: varchar("websiteUrl", { length: 2000 }).notNull().default(""),
+  status: varchar("status", { length: 64 }).notNull().default("Published"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({
+  eventIdIndex: index("media_partners_event_id_idx").on(table.eventId),
+}));
+
+export type MediaPartner = typeof mediaPartners.$inferSelect;
+export type InsertMediaPartner = typeof mediaPartners.$inferInsert;

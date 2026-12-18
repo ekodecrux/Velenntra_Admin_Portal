@@ -1,5 +1,6 @@
 (() => {
   let scientificApiSessions = [];
+  let mediaApiPartners = [];
   const apply = () => {
     try {
       if (!document.getElementById('velentra-video-review-preview-style')) {
@@ -538,13 +539,19 @@
       const readManagedRecords = (kind) => {
         const listId = kind === 'banner' ? 'banner-images' : 'media-partner';
         const sectionId = kind === 'banner' ? 'hero' : 'media-partner';
+        if (kind === 'media') {
+          return mediaApiPartners
+            .filter(item => (item.status || 'Published') !== 'Hidden')
+            .map(item => ({ partnerName: item.name || '', partnerUrl: item.websiteUrl || '', partnerLogoUrl: item.logoUrl || '', status: item.status || 'Published' }))
+            .filter(item => item.partnerName && item.partnerLogoUrl);
+        }
         const defaults = kind === 'banner'
           ? [{ title: 'Biofuels Conferences 2027', imageUrl: '/event-site/uploads/banners/2nd-edition-of-global-conference-on-3685.jpg', altText: 'Biofuels Conferences 2027', status: 'Published' }]
           : [{ partnerName: 'Conference Alerts', partnerUrl: 'https://www.conferencealerts.in/eventdetail/2855037', partnerLogoUrl: '/event-site/uploads/logos/conference-alerts-8149.png', status: 'Published' }];
         const candidates = [];
         const normalize = value => value?.values ? { ...value.values, title: value.title || value.values.title, status: value.status || value.values.Status } : value?.details ? { ...value.details, title: value.title, status: value.status, isOriginal: value.details.__managedOriginal === 'true' } : value;
         const push = value => { if (!value) return; if (Array.isArray(value)) value.forEach(push); else if (value.items) push(value.items); else candidates.push(normalize(value)); };
-        // Banner and media-partner rows are managed independently below; never let a new Add record overwrite the original section record.
+        // Banner records retain their existing local preview behavior. Media Partner records use the database branch above.
         if (!['banner', 'media'].includes(kind)) push(sectionValues[sectionId]);
         if (eventId === 'global') {
           try { push(JSON.parse(localStorage.getItem(`velentra-admin-media-${listId}`) || sessionStorage.getItem(`velentra-admin-media-${listId}`) || 'null')); } catch {}
@@ -602,7 +609,7 @@
       const mediaHeading = [...document.querySelectorAll('h3')].find(node => /media partner/i.test(node.textContent || ''));
       const mediaSection = mediaHeading?.closest('section');
       const mediaRow = mediaSection?.querySelector('.row');
-      if (mediaSection && mediaRow && mediaRecords.length) {
+      if (mediaSection && mediaRow) {
         mediaRow.innerHTML = ''; mediaRow.className = 'velentra-media-carousel';
         const mediaTrack = document.createElement('div'); mediaTrack.className = 'velentra-media-track';
         mediaRecords.forEach(item => { const card = document.createElement('div'); card.className = 'velentra-media-card'; const link = document.createElement('a'); link.href = item.partnerUrl || item.WebsiteURL || item['Website URL'] || '#'; link.target = '_blank'; link.rel = 'noopener noreferrer'; const image = document.createElement('img'); image.src = item.partnerLogoUrl || item.Logo || item['Logo URL'] || ''; image.alt = item.partnerName || item['Partner name'] || 'Media partner'; link.appendChild(image); card.appendChild(link); mediaTrack.appendChild(card); });
@@ -805,9 +812,21 @@
       scientificApiSessions = [];
     }
   };
+  const hydrateMediaPartners = async () => {
+    try {
+      const scopedEventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
+      const response = await fetch(`/api/media-partners?eventId=${encodeURIComponent(scopedEventId)}`, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error('Media Partner API request failed');
+      const payload = await response.json();
+      mediaApiPartners = Array.isArray(payload.partners) ? payload.partners : [];
+    } catch (_) {
+      mediaApiPartners = [];
+    }
+  };
   const boot = async () => {
     await hydrateServerState();
     await hydrateScientificSessions();
+    await hydrateMediaPartners();
     apply();
     // The imported template can finish a late DOM pass after DOMContentLoaded.
     // Re-apply event state once the final template nodes are available.
@@ -816,6 +835,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   window.addEventListener('load', () => window.setTimeout(apply, 0));
-  window.addEventListener('message', async event => { if (event.data?.type === 'velentra-session-sync' || event.data?.type === 'velentra-config-sync') { await hydrateServerState(); await hydrateScientificSessions(); apply(); } });
+  window.addEventListener('message', async event => { if (event.data?.type === 'velentra-session-sync' || event.data?.type === 'velentra-config-sync') { await hydrateServerState(); await hydrateScientificSessions(); await hydrateMediaPartners(); apply(); } });
   window.addEventListener('storage', event => { if (event.key && (event.key.includes('velentra-testimonials-') || event.key.includes('velentra-conference-sessions-') || event.key.includes('velentra-gallery-') || event.key.includes('velentra-video-reviews-') || event.key.includes('velentra-section-content-') || event.key.includes('velentra-managed-media-'))) apply(); });
 })();
