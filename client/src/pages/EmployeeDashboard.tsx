@@ -29,7 +29,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { WorkspaceHeader, WorkspaceFooter } from "@/components/WorkspaceChrome";
 import WebsiteEditor, { defaultContent } from "@/components/WebsiteEditor";
 import { persistServerState } from "@/lib/serverState";
@@ -39,7 +39,12 @@ type Feature = { id: string; label: string; description: string; kind: FeatureKi
 type Section = { label: string; items: Feature[]; direct?: boolean; icon?: LucideIcon };
 type FieldSpec = { label: string; type?: "text" | "email" | "url" | "date" | "color" | "select" | "textarea" | "file"; options?: string[]; placeholder?: string };
 
-type Row = { title: string; status: string; meta: string; note: string; details?: Record<string, string> };
+type Row = { id?: string; serial?: number; title: string; status: string; meta: string; note: string; details?: Record<string, string> };
+type ScientificSessionApiRecord = { id: string; eventId: string; serial: number; title: string; status: string; meta: string; note: string; details: Record<string, string> };
+
+function scientificSessionApiRow(record: ScientificSessionApiRecord): Row {
+  return { id: record.id, serial: record.serial, title: record.title, status: record.status, meta: record.meta, note: record.note, details: record.details };
+}
 type TestimonialRecord = { id: string; name: string; comment: string; image: string; designation: string; status: string; position: string };
 type BrochureRecord = { id: string; serial: number; date: string; name: string; email: string; country: string; phone: string; address: string; href: string; isDownload?: boolean };
 type AbstractRecord = { id: string; name: string; abstractTitle: string; email: string; country: string; phone: string; category: string; trackName: string; address: string; interested: string; organization: string; date: string };
@@ -442,29 +447,30 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [search, setSearch] = useState("");
   const [genericPage, setGenericPage] = useState(1);
   const [notice, setNotice] = useState("");
-  const [savedRows, setSavedRows] = useState<Record<string, Row[]>>(() => { try { const parsed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || sessionStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || "{}"); return Object.prototype.hasOwnProperty.call(parsed, "scientific-session-list") ? parsed : { ...parsed, "scientific-session-list": [] }; } catch { return { "scientific-session-list": [] }; } });
-  const skipScientificPersistenceEffects = useRef(0);
+  const [savedRows, setSavedRows] = useState<Record<string, Row[]>>(() => { try { const parsed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || sessionStorage.getItem(`velentra-managed-media-${eventId || "global"}`) || "{}"); const { ["scientific-session-list"]: _legacyScientificRows, ...otherRows } = parsed; return otherRows; } catch { return {}; } });
+  const [scientificRows, setScientificRows] = useState<Row[]>([]);
+  const [scientificSessionsLoading, setScientificSessionsLoading] = useState(false);
   const [deletedRows, setDeletedRows] = useState<Record<string, string[]>>({});
+  const loadScientificSessions = async () => {
+    setScientificSessionsLoading(true);
+    try {
+      const response = await fetch(`/api/scientific-sessions?eventId=${encodeURIComponent(eventId || "global")}`, { credentials: "same-origin", cache: "no-store" });
+      const payload = await response.json() as { sessions?: ScientificSessionApiRecord[]; error?: string };
+      if (!response.ok) throw new Error(payload.error || "Unable to load Scientific Sessions");
+      setScientificRows((payload.sessions || []).map(scientificSessionApiRow));
+      return payload.sessions || [];
+    } finally {
+      setScientificSessionsLoading(false);
+    }
+  };
+  useEffect(() => { void loadScientificSessions().catch(error => setNotice(error instanceof Error ? error.message : "Unable to load Scientific Sessions")); }, [eventId]);
   useEffect(() => {
-    if (skipScientificPersistenceEffects.current > 0) { skipScientificPersistenceEffects.current -= 1; return; }
     try {
       const serialized = JSON.stringify(savedRows);
       localStorage.setItem(`velentra-managed-media-${eventId || "global"}`, serialized);
       sessionStorage.setItem(`velentra-managed-media-${eventId || "global"}`, serialized);
       persistServerState(`velentra-managed-media-${eventId || "global"}`, eventId || "global", serialized).finally(() => document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*")));
     } catch { /* Preview storage can be unavailable. */ }
-  }, [eventId, savedRows]);
-  useEffect(() => {
-    if (skipScientificPersistenceEffects.current > 0) { skipScientificPersistenceEffects.current -= 1; return; }
-    try {
-      const rows = savedRows["scientific-session-list"];
-      if (!rows) return;
-      const key = `velentra-section-content-${eventId || "global"}`;
-      const current = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "{}");
-      current["scientific-sessions"] = { ...(current["scientific-sessions"] || {}), items: rows.map(row => ({ title: row.title, link: row.details?.Link || "", description: row.details?.["Session Description"] || "", fullDescription: row.details?.["Full Session Description"] || "", relatedSessions: rows.filter(other => other.title !== row.title && other.status !== "Hidden").map(other => other.title), isNew: row.details?.__managedScientificSession === "true", status: row.status })) };
-      const serialized = JSON.stringify(current); localStorage.setItem(key, serialized); sessionStorage.setItem(key, serialized);
-      persistServerState(key, eventId || "global", serialized).finally(() => document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*")));
-    } catch { /* scoped website storage may be unavailable */ }
   }, [eventId, savedRows]);
   const [editingRow, setEditingRow] = useState<Row | null>(null);
   const [editingContext, setEditingContext] = useState<string | null>(null);
@@ -514,25 +520,6 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     sessionStorage.setItem(key, serialized);
     await persistServerState(key, eventId || "global", serialized);
     document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-session-sync" }, "*"));
-  };
-  const persistScientificSessions = async (rows: Row[]) => {
-    skipScientificPersistenceEffects.current += 2;
-    const managedKey = `velentra-managed-media-${eventId || "global"}`;
-    const sectionKey = `velentra-section-content-${eventId || "global"}`;
-    const managedCurrent = JSON.parse(localStorage.getItem(managedKey) || sessionStorage.getItem(managedKey) || "{}");
-    const managedSerialized = JSON.stringify({ ...managedCurrent, "scientific-session-list": rows });
-    const sectionCurrent = JSON.parse(localStorage.getItem(sectionKey) || sessionStorage.getItem(sectionKey) || "{}");
-    const items = rows.map(row => ({ title: row.title, link: row.details?.Link || "", description: row.details?.["Session Description"] || "", fullDescription: row.details?.["Full Session Description"] || "", relatedSessions: rows.filter(other => other.title !== row.title && other.status !== "Hidden").map(other => other.title), isNew: row.details?.__managedScientificSession === "true", status: row.status }));
-    const sectionSerialized = JSON.stringify({ ...sectionCurrent, "scientific-sessions": { ...(sectionCurrent["scientific-sessions"] || {}), items } });
-    localStorage.setItem(managedKey, managedSerialized);
-    sessionStorage.setItem(managedKey, managedSerialized);
-    localStorage.setItem(sectionKey, sectionSerialized);
-    sessionStorage.setItem(sectionKey, sectionSerialized);
-    await Promise.all([
-      persistServerState(managedKey, eventId || "global", managedSerialized),
-      persistServerState(sectionKey, eventId || "global", sectionSerialized),
-    ]);
-    document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*"));
   };
   useEffect(() => { try { const serialized = JSON.stringify(testimonialRows); localStorage.setItem(testimonialStorageKey(eventId), serialized); sessionStorage.setItem(testimonialStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, testimonialRows]);
   useEffect(() => { try { const serialized = JSON.stringify(galleryRows); localStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); sessionStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, galleryRows]);
@@ -774,13 +761,24 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     }
   };
 
-  const deleteRow = (row: Row) => {
+  const deleteRow = async (row: Row) => {
+    if (active.id === "scientific-session-list" && row.id) {
+      try {
+        const response = await fetch(`/api/scientific-sessions/${encodeURIComponent(row.id)}?eventId=${encodeURIComponent(eventId || "global")}`, { method: "DELETE", credentials: "same-origin" });
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        if (!response.ok) throw new Error(result.error || "Unable to delete Scientific Session");
+        await loadScientificSessions();
+        setNotice("Deleted successfully");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "The Scientific Session could not be deleted. Please try again.");
+      }
+      return;
+    }
     const deletionKeys = [row.title, row.details?.Title, row.details?.["Session Title"], row.details?.Link, row.details?.__scientificSessionSourceTitle].filter(Boolean) as string[];
     setDeletedRows(current => ({ ...current, [active.id]: [...new Set([...(current[active.id] ?? []), ...deletionKeys])] }));
     const existing = savedRows[active.id] ?? (active.id === "scientific-session-list" ? rowsByFeature[active.id] ?? [] : []);
     const updated = existing.filter(item => !deletionKeys.includes(item.title) && !deletionKeys.includes(item.details?.Title ?? "") && !deletionKeys.includes(item.details?.["Session Title"] ?? "") && !deletionKeys.includes(item.details?.Link ?? "") && !deletionKeys.includes(item.details?.__scientificSessionSourceTitle ?? ""));
     setSavedRows(current => ({ ...current, [active.id]: updated }));
-    if (active.id === "scientific-session-list") void persistScientificSessions(updated).then(() => setNotice("Deleted successfully")).catch(() => setNotice("The Scientific Session could not be deleted. Please try again."));
     window.setTimeout(() => document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*")), 0);
     setNotice(`${row.title} was deleted from this event website.`);
   };
@@ -865,17 +863,10 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       if (!title) { setNotice("Enter a session title before saving."); return; }
       const wasEditing = Boolean(editingRow);
       const scientificSourceTitle = editingRow?.details?.__scientificSessionSourceTitle || editingRow?.title;
-      const managedKey = `velentra-managed-media-${eventId || "global"}`;
-      const persistedManaged = JSON.parse(localStorage.getItem(managedKey) || sessionStorage.getItem(managedKey) || "{}");
-      const existing = Array.isArray(persistedManaged["scientific-session-list"])
-        ? persistedManaged["scientific-session-list"]
-        : (savedRows["scientific-session-list"] ?? rowsByFeature["scientific-session-list"] ?? []);
-      const newRow: Row = {
-        title,
-        status: formValues.Status || "Active",
-        meta: "Just now",
-        note: "Created in this employee workspace",
-        details: {
+      try {
+        setSavingScientificSession(true);
+        setNotice(`Scientific Session ${wasEditing ? "updated" : "added"}; saving to the event website…`);
+        const details = {
           ...formValues,
           Link: scientificSessionUrlFromTitle(title),
           Description: formValues["Session Description"] || "",
@@ -883,21 +874,26 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
           "Related Sessions": "",
           ...(scientificSourceTitle ? { __scientificSessionSourceTitle: scientificSourceTitle } : {}),
           ...(!editingRow ? { __managedScientificSession: "true" } : {}),
-        },
-      };
-      const updated = editingRow
-        ? existing.map(row => row.title === editingRow.title || row.details?.["Session Title"] === editingRow.title || row.details?.Link === editingRow.details?.Link || (scientificSourceTitle && (row.details?.__scientificSessionSourceTitle === scientificSourceTitle || row.details?.Title === scientificSourceTitle)) ? newRow : row)
-        : [...existing, newRow];
-      try {
-        setSavingScientificSession(true);
-        setSavedRows(current => ({ ...current, "scientific-session-list": updated }));
+        };
+        const existingRecord = editingRow?.id ? scientificRows.find(row => row.id === editingRow.id) : undefined;
+        const payload = {
+          eventId: eventId || "global",
+          serial: existingRecord?.serial || (editingRow ? scientificRows.findIndex(row => row.id === editingRow.id) + 1 : scientificRows.length + 1),
+          title,
+          status: formValues.Status || "Active",
+          meta: "Just now",
+          note: "Created in this employee workspace",
+          details,
+        };
+        const response = await fetch(editingRow?.id ? `/api/scientific-sessions/${encodeURIComponent(editingRow.id)}` : "/api/scientific-sessions", { method: editingRow?.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(payload) });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error || "Unable to save Scientific Session");
+        await loadScientificSessions();
         setEditingRow(null); setEditingContext(null); setFormValues({});
-        setNotice(`Scientific Session ${wasEditing ? "updated" : "added"}; saving to the event website…`);
-        await persistScientificSessions(updated);
         selectFeature("scientific-session-list");
         setNotice(`Scientific Session ${wasEditing ? "updated" : "added"} successfully.`);
-      } catch {
-        setNotice("The Scientific Session could not be saved. Please try again.");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "The Scientific Session could not be saved. Please try again.");
       } finally {
         setSavingScientificSession(false);
       }
@@ -1150,7 +1146,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     const activeFields = fieldSpecs[active.id] ?? (formFields[active.id] ?? settingsFields).map(label => ({ label }));
     const columns = listColumns[active.id] ?? ["Title", "Status", "Updated", "Notes", "Action"];
     const seededRows = ["banner-images", "past-conference-info", "media-partner"].includes(active.id) ? existingWebsiteRows(active.id, eventId) : active.id === "scientific-session-list" ? [] : (rowsByFeature[active.id] ?? []);
-    const storedRows = savedRows[active.id] ?? [];
+    const storedRows = active.id === "scientific-session-list" ? scientificRows : (savedRows[active.id] ?? []);
     const normalizedStoredRows = active.id === "scientific-session-list"
       ? storedRows.map(row => {
           const title = row.details?.["Session Title"] || row.title;
@@ -1170,7 +1166,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
           return [...cleanStored, ...seededRows.filter(item => !cleanStored.some(row => row.title === item.title && row.details?.__managedOriginal === "true"))];
         })()
       : active.id === "scientific-session-list"
-        ? (Object.prototype.hasOwnProperty.call(savedRows, "scientific-session-list") ? normalizedStoredRows : seededRows)
+        ? normalizedStoredRows
         : (storedRows.length ? storedRows : seededRows);
     const rowValue = (row: Row, column: string) => {
       const value = row.details?.[column] ?? (column === "Name" || column === "Name / title" || column === "Event Name" || column === "Title" || column === "Partner" ? row.title : column === "Status" ? row.status : column === "Date" || column === "Updated" ? row.meta : row.note);

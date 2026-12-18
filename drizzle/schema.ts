@@ -41,3 +41,21 @@ export const appState = mysqlTable("app_state", {
 
 export type AppState = typeof appState.$inferSelect;
 export type InsertAppState = typeof appState.$inferInsert;
+
+export const scientificSessions = mysqlTable("scientific_sessions", {
+  id: varchar("id", { length: 128 }).primaryKey(),
+  eventId: varchar("eventId", { length: 128 }).notNull(),
+  serial: int("serial").notNull().default(1),
+  title: varchar("title", { length: 500 }).notNull(),
+  status: varchar("status", { length: 64 }).notNull().default("Active"),
+  meta: varchar("meta", { length: 255 }).notNull().default(""),
+  note: text("note").notNull(),
+  details: longtext("details").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({
+  eventIdIndex: index("scientific_sessions_event_id_idx").on(table.eventId),
+}));
+
+export type ScientificSession = typeof scientificSessions.$inferSelect;
+export type InsertScientificSession = typeof scientificSessions.$inferInsert;

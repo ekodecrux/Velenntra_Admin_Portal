@@ -8,6 +8,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { deleteAppState, deleteEventById, getEventById, listAppState, listEvents, resolveEventBySubdomain, upsertAppState, upsertEvent, type EventRecord } from "../state";
+import { createScientificSession, deleteScientificSession, listScientificSessions, updateScientificSession } from "../scientificSessions";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -15,6 +16,15 @@ function setEventApiHeaders(res: express.Response) {
   res.set("Access-Control-Allow-Origin", process.env.EVENTS_PUBLIC_ORIGIN || "*");
   res.set("Vary", "Origin");
   res.set("Cache-Control", "no-store");
+}
+
+function parseScientificSessionDetails(value: string) {
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 
 async function startServer() {
@@ -62,6 +72,66 @@ async function startServer() {
     } catch (error) {
       console.error("[State] Failed to delete state:", error);
       return res.status(400).json({ error: error instanceof Error ? error.message : "Unable to delete application state" });
+    }
+  });
+  app.get("/api/scientific-sessions", async (req, res) => {
+    try {
+      const eventId = typeof req.query.eventId === "string" ? req.query.eventId.trim() : "";
+      if (!eventId) return res.status(400).json({ error: "eventId is required" });
+      const sessions = await listScientificSessions(eventId);
+      res.set("Cache-Control", "no-store").json({ sessions: sessions.map(session => ({ ...session, details: parseScientificSessionDetails(session.details) })) });
+    } catch (error) {
+      console.error("[Scientific Sessions] Failed to list sessions:", error);
+      res.status(500).json({ error: "Unable to load Scientific Sessions" });
+    }
+  });
+  app.post("/api/scientific-sessions", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const eventId = typeof body.eventId === "string" ? body.eventId.trim() : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!eventId || !title) return res.status(400).json({ error: "eventId and title are required" });
+      const session = await createScientificSession({
+        id: crypto.randomUUID(), eventId, serial: Number(body.serial) || 1, title,
+        status: typeof body.status === "string" ? body.status : "Active",
+        meta: typeof body.meta === "string" ? body.meta : "Just now",
+        note: typeof body.note === "string" ? body.note : "Created in this employee workspace",
+        details: JSON.stringify(body.details && typeof body.details === "object" ? body.details : {}),
+      });
+      return res.status(201).json({ session: session ? { ...session, details: parseScientificSessionDetails(session.details) } : null });
+    } catch (error) {
+      console.error("[Scientific Sessions] Failed to create session:", error);
+      return res.status(500).json({ error: "Unable to save Scientific Session" });
+    }
+  });
+  app.put("/api/scientific-sessions/:id", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const eventId = typeof body.eventId === "string" ? body.eventId.trim() : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!eventId || !title) return res.status(400).json({ error: "eventId and title are required" });
+      const session = await updateScientificSession(String(req.params.id), eventId, {
+        serial: Number(body.serial) || 1, title,
+        status: typeof body.status === "string" ? body.status : "Active",
+        meta: typeof body.meta === "string" ? body.meta : "Just now",
+        note: typeof body.note === "string" ? body.note : "Created in this employee workspace",
+        details: JSON.stringify(body.details && typeof body.details === "object" ? body.details : {}),
+      });
+      return session ? res.json({ session: { ...session, details: parseScientificSessionDetails(session.details) } }) : res.status(404).json({ error: "Scientific Session not found" });
+    } catch (error) {
+      console.error("[Scientific Sessions] Failed to update session:", error);
+      return res.status(500).json({ error: "Unable to update Scientific Session" });
+    }
+  });
+  app.delete("/api/scientific-sessions/:id", async (req, res) => {
+    try {
+      const eventId = typeof req.query.eventId === "string" ? req.query.eventId.trim() : "";
+      if (!eventId) return res.status(400).json({ error: "eventId is required" });
+      await deleteScientificSession(String(req.params.id), eventId);
+      return res.status(204).end();
+    } catch (error) {
+      console.error("[Scientific Sessions] Failed to delete session:", error);
+      return res.status(500).json({ error: "Unable to delete Scientific Session" });
     }
   });
   app.get("/api/events/resolve", async (req, res) => {

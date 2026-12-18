@@ -1,4 +1,5 @@
 (() => {
+  let scientificApiSessions = [];
   const apply = () => {
     try {
       if (!document.getElementById('velentra-video-review-preview-style')) {
@@ -437,30 +438,18 @@
         const link = url && document.querySelector(selector);
         if (link) link.href = url;
       });
-      const scientificContent = sectionValues['scientific-sessions'] || {};
-      const scientificManagedState = (() => {
-        try {
-          const managed = JSON.parse(localStorage.getItem(`velentra-managed-media-${eventId}`) || sessionStorage.getItem(`velentra-managed-media-${eventId}`) || '{}');
-          return { exists: Object.prototype.hasOwnProperty.call(managed, 'scientific-session-list'), rows: Array.isArray(managed['scientific-session-list']) ? managed['scientific-session-list'] : [] };
-        } catch { return { exists: false, rows: [] }; }
-      })();
-      const scientificManagedRows = scientificManagedState.rows;
+      const scientificManagedRows = scientificApiSessions;
       const scientificManagedItems = scientificManagedRows.map(row => ({
         title: row.details?.['Session Title'] || row.title || '',
         link: row.details?.['Session Title'] && row.details?.Link && row.details?.Link.split('/').pop() !== String(row.details['Session Title']).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
           ? `/program/scientific-sessions/${String(row.details['Session Title']).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`
           : (row.details?.Link || row.Link || ''),
-        description: row.details?.['Session Description'] || row.details?.Description || row.note || '',
+        description: row.details?.['Session Description'] || '',
         fullDescription: row.details?.['Full Session Description'] || '',
         isNew: row.details?.__managedScientificSession === 'true',
         status: row.status || 'Active'
       })).filter(item => item.title);
-      const scientificItems = scientificManagedState.exists ? [] : [...(Array.isArray(scientificContent.items) ? scientificContent.items : [])];
-      scientificManagedItems.forEach(item => {
-        const existingIndex = scientificItems.findIndex(existing => existing.title === item.title);
-        if (existingIndex >= 0) scientificItems[existingIndex] = { ...scientificItems[existingIndex], ...item };
-        else scientificItems.unshift(item);
-      });
+      const scientificItems = [...scientificManagedItems];
       const scientificSlug = value => String(value || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       const detailMatch = window.location.pathname.match(/^\/program\/scientific-sessions\/([^/]+)\/?$/i)
         || new URLSearchParams(window.location.search).get('session')?.match(/^(.+)$/i);
@@ -530,7 +519,7 @@
         }
       }
       const scientificList = document.querySelector('.sessions-new ul.scientific');
-      if (scientificList && scientificManagedState.exists) scientificList.innerHTML = '';
+      if (scientificList) scientificList.innerHTML = '';
       if (scientificItems.length) {
         if (scientificList) {
           const existingLinks = new Map(Array.from(scientificList.querySelectorAll('a')).map(anchor => [anchor.textContent.trim(), anchor.getAttribute('href') || '']));
@@ -805,8 +794,20 @@
       // Static/local previews continue with their existing browser cache.
     }
   };
+  const hydrateScientificSessions = async () => {
+    try {
+      const scopedEventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
+      const response = await fetch(`/api/scientific-sessions?eventId=${encodeURIComponent(scopedEventId)}`, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error('Scientific Session API request failed');
+      const payload = await response.json();
+      scientificApiSessions = Array.isArray(payload.sessions) ? payload.sessions : [];
+    } catch (_) {
+      scientificApiSessions = [];
+    }
+  };
   const boot = async () => {
     await hydrateServerState();
+    await hydrateScientificSessions();
     apply();
     // The imported template can finish a late DOM pass after DOMContentLoaded.
     // Re-apply event state once the final template nodes are available.
@@ -815,6 +816,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   window.addEventListener('load', () => window.setTimeout(apply, 0));
-  window.addEventListener('message', async event => { if (event.data?.type === 'velentra-session-sync' || event.data?.type === 'velentra-config-sync') { await hydrateServerState(); apply(); } });
+  window.addEventListener('message', async event => { if (event.data?.type === 'velentra-session-sync' || event.data?.type === 'velentra-config-sync') { await hydrateServerState(); await hydrateScientificSessions(); apply(); } });
   window.addEventListener('storage', event => { if (event.key && (event.key.includes('velentra-testimonials-') || event.key.includes('velentra-conference-sessions-') || event.key.includes('velentra-gallery-') || event.key.includes('velentra-video-reviews-') || event.key.includes('velentra-section-content-') || event.key.includes('velentra-managed-media-'))) apply(); });
 })();
