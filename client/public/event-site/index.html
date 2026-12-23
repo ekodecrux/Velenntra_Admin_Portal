@@ -1379,41 +1379,608 @@ Magnus Group <a href="/about/testimonials-reviews">Biofuels Conference Reviews</
 </section>
 <!-- end: Testimonial Carousel -->
 <!-- SUBSCRIBE -->
-<section class="text-center text-light p-t-40 p-b-40 background-dark subscribe-sec">
-<div class="container">
-<div class="col-md-8 center">
-<div class="text-center m-b-20 animated" data-animation="fadeInUp">
-<h3 class="text-medium m-b-0">SUBSCRIBE</h3>
-<small>Stay informed on our latest news!</small>
-</div>
-<form autocomplete="off" class="widget-subscribe-form ram" data-manus_click_id="84" data-manus_clickable="true" id="subscribe_form" method="post" novalidate="novalidate">
-<div class="row">
-<div class="col-md-4 col-xs-12 col-sm-5 text-left">
-<label class="upper" for="name"> Enter Email Address:  </label>
-<input aria-required="true" class="form-control required email" data-manus_click_id="85" data-manus_clickable="true" id="subscribe_email" name="subscribe_email" placeholder="Enter your Email" type="email"/>
-<label class="error" for="subscribe_email" id="subscribe_email-error" style="display:none;"></label>
-</div>
-<div class="col-md-3 col-xs-12 col-sm-3 text-left" id="cap-img">
-<div class="form-group">
-<label class="upper text-left" for="name"> Captcha Code:  </label>
-<span class="captcha-img" aria-hidden="true"></span>
-<a class="reload-captcha" data-manus_click_id="86" data-manus_clickable="true" href="javascript:relod();" title="reload">Generate new code</a>
-</div>
-</div>
-<div class="col-md-3 col-xs-12 col-sm-4 text-left">
-<div class="form-group">
-<label class="upper text-left" for="name"> Enter Captcha: </label>
-<input aria-required="true" class="form-control required" data-manus_click_id="87" data-manus_clickable="true" id="sub_captchcode" name="sub_captchcode" placeholder="Enter Code" type="text"/>
-</div>
-</div>
-<div class="col-md-2">
-<button class="btn btn-dark-theme btn-subscribe getinsubmit" data-manus_click_id="88" data-manus_clickable="true" id="widget-subscribe-submit-button btn-sub btn-full" type="submit"><span class="getintext">SUBSCRIBE</span></button>
-</div>
-</div>
-</form>
-</div>
-</div>
+<!-- CONTACT FORM SECTION -->
+<section class="contact-section">
+  <div class="contact-container">
+
+    <div class="contact-heading">
+      <h2>GET IN TOUCH</h2>
+      <p>Have a question? Send us a message.</p>
+    </div>
+
+    <form id="contactForm" class="contact-form" autocomplete="on">
+
+      <div class="contact-form-grid">
+
+        <div class="contact-field">
+          <label for="contactName">Your name <span>*</span></label>
+          <input
+            type="text"
+            id="contactName"
+            name="name"
+            placeholder="Your name"
+            autocomplete="name"
+            required
+          >
+        </div>
+
+        <div class="contact-field">
+          <label for="contactEmail">Email address <span>*</span></label>
+          <input
+            type="email"
+            id="contactEmail"
+            name="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="contact-field">
+          <label>Country <span>*</span></label>
+
+          <div class="country-dropdown" id="countryDropdown">
+
+            <button
+              type="button"
+              class="country-button"
+              id="countryButton"
+              aria-expanded="false"
+            >
+              <span id="selectedCountry">Select country</span>
+              <span>▼</span>
+            </button>
+
+            <div class="country-menu" id="countryMenu">
+              <input
+                type="text"
+                id="countrySearch"
+                placeholder="Search country..."
+                autocomplete="off"
+              >
+
+              <ul id="countryList"></ul>
+            </div>
+
+          </div>
+
+          <input type="hidden" id="countryValue" name="country">
+
+          <small class="country-error" id="countryError">
+            Please select your country.
+          </small>
+        </div>
+
+        <div class="contact-field">
+          <label for="contactWhatsapp">WhatsApp number <span>*</span></label>
+          <input
+            type="tel"
+            id="contactWhatsapp"
+            name="whatsapp"
+            placeholder="With country code, e.g. 919876543210"
+            minlength="10"
+            maxlength="15"
+            pattern="[0-9]{10,15}"
+            inputmode="numeric"
+            autocomplete="tel"
+            title="Enter 10 to 15 digits."
+            required
+          >
+        </div>
+
+        <div class="contact-field">
+          <label for="contactPhone">Contact number <span>*</span></label>
+          <input
+            type="tel"
+            id="contactPhone"
+            name="phone"
+            placeholder="10 digits"
+            minlength="10"
+            maxlength="10"
+            pattern="[0-9]{10}"
+            inputmode="numeric"
+            title="Enter exactly 10 digits."
+            required
+          >
+        </div>
+
+      </div>
+
+      <div class="contact-field contact-message">
+        <label for="contactMessage">Message <span>*</span></label>
+        <textarea
+          id="contactMessage"
+          name="message"
+          rows="3"
+          placeholder="Tell us a little about your event..."
+          required
+        ></textarea>
+      </div>
+
+      <div class="contact-submit">
+        <button type="submit" class="contact-submit-button">
+          Send Message <span>→</span>
+        </button>
+
+        <p id="contactFormNotice" role="status"></p>
+      </div>
+
+    </form>
+  </div>
 </section>
+
+<style>
+.contact-section {
+  width: 100%;
+  padding: 65px 20px;
+  background: #f8fafc;
+  font-family: 'Poppins', sans-serif;
+  box-sizing: border-box;
+}
+
+.contact-container {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.contact-heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.contact-heading h2 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #172033;
+  margin: 0 0 10px;
+}
+
+.contact-heading p {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0;
+}
+
+.contact-form {
+  background: #fff;
+  padding: 35px;
+  border-radius: 12px;
+  box-shadow: 0 5px 25px rgba(0,0,0,0.06);
+}
+
+.contact-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.contact-field {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contact-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.contact-field label span {
+  color: #e11d48;
+  margin-left: 3px;
+}
+
+.contact-field input,
+.contact-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  color: #1e293b;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.contact-field input:focus,
+.contact-field textarea:focus {
+  border-color: #0b3d91;
+}
+
+.contact-field input::placeholder,
+.contact-field textarea::placeholder {
+  color: #94a3b8;
+}
+
+.contact-field textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.contact-message {
+  margin-top: 22px;
+}
+
+/* Country dropdown */
+
+.country-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.country-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 13px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  cursor: pointer;
+  color: #94a3b8;
+}
+
+.country-button.has-value {
+  color: #1e293b;
+}
+
+.country-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.14);
+  overflow: hidden;
+}
+
+.country-menu.show {
+  display: block;
+}
+
+.country-menu input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  border: none;
+  border-bottom: 1px solid #e2e8f0;
+  outline: none;
+}
+
+.country-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.country-menu li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.country-menu li:hover {
+  background: #f1f5f9;
+}
+
+.country-menu li.selected {
+  background: #eef4ff;
+  font-weight: 600;
+}
+
+.country-menu img {
+  width: 20px;
+  height: 14px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.country-error {
+  display: none;
+  color: #e11d48;
+  font-size: 11px;
+}
+
+.country-error.show {
+  display: block;
+}
+
+/* Submit button */
+
+.contact-submit {
+  margin-top: 25px;
+}
+
+.contact-submit-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 25px;
+  background: #0b3d91;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.contact-submit-button:hover {
+  background: #082d6c;
+}
+
+.contact-submit-button span {
+  font-size: 18px;
+}
+
+#contactFormNotice {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #0b7a45;
+}
+
+@media (max-width: 650px) {
+  .contact-section {
+    padding: 40px 15px;
+  }
+
+  .contact-form {
+    padding: 22px 16px;
+  }
+
+  .contact-form-grid {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .contact-heading h2 {
+    font-size: 23px;
+  }
+}
+</style>
+
+<script>
+(function () {
+  const countries = [
+    ["af","Afghanistan"],["al","Albania"],["dz","Algeria"],
+    ["ad","Andorra"],["ao","Angola"],["ag","Antigua and Barbuda"],
+    ["ar","Argentina"],["am","Armenia"],["au","Australia"],
+    ["at","Austria"],["az","Azerbaijan"],["bs","Bahamas"],
+    ["bh","Bahrain"],["bd","Bangladesh"],["bb","Barbados"],
+    ["by","Belarus"],["be","Belgium"],["bz","Belize"],
+    ["bj","Benin"],["bt","Bhutan"],["bo","Bolivia"],
+    ["ba","Bosnia and Herzegovina"],["bw","Botswana"],["br","Brazil"],
+    ["bn","Brunei"],["bg","Bulgaria"],["bf","Burkina Faso"],
+    ["bi","Burundi"],["cv","Cabo Verde"],["kh","Cambodia"],
+    ["cm","Cameroon"],["ca","Canada"],["cf","Central African Republic"],
+    ["td","Chad"],["cl","Chile"],["cn","China"],
+    ["co","Colombia"],["km","Comoros"],["cg","Congo"],
+    ["cd","Congo (DR)"],["cr","Costa Rica"],["ci","Côte d'Ivoire"],
+    ["hr","Croatia"],["cu","Cuba"],["cy","Cyprus"],
+    ["cz","Czechia"],["dk","Denmark"],["dj","Djibouti"],
+    ["dm","Dominica"],["do","Dominican Republic"],["ec","Ecuador"],
+    ["eg","Egypt"],["sv","El Salvador"],["gq","Equatorial Guinea"],
+    ["er","Eritrea"],["ee","Estonia"],["sz","Eswatini"],
+    ["et","Ethiopia"],["fj","Fiji"],["fi","Finland"],
+    ["fr","France"],["ga","Gabon"],["gm","Gambia"],
+    ["ge","Georgia"],["de","Germany"],["gh","Ghana"],
+    ["gr","Greece"],["gd","Grenada"],["gt","Guatemala"],
+    ["gn","Guinea"],["gw","Guinea-Bissau"],["gy","Guyana"],
+    ["ht","Haiti"],["hn","Honduras"],["hk","Hong Kong"],
+    ["hu","Hungary"],["is","Iceland"],["in","India"],
+    ["id","Indonesia"],["ir","Iran"],["iq","Iraq"],
+    ["ie","Ireland"],["il","Israel"],["it","Italy"],
+    ["jm","Jamaica"],["jp","Japan"],["jo","Jordan"],
+    ["kz","Kazakhstan"],["ke","Kenya"],["ki","Kiribati"],
+    ["xk","Kosovo"],["kw","Kuwait"],["kg","Kyrgyzstan"],
+    ["la","Laos"],["lv","Latvia"],["lb","Lebanon"],
+    ["ls","Lesotho"],["lr","Liberia"],["ly","Libya"],
+    ["li","Liechtenstein"],["lt","Lithuania"],["lu","Luxembourg"],
+    ["mo","Macao"],["mg","Madagascar"],["mw","Malawi"],
+    ["my","Malaysia"],["mv","Maldives"],["ml","Mali"],
+    ["mt","Malta"],["mh","Marshall Islands"],["mr","Mauritania"],
+    ["mu","Mauritius"],["mx","Mexico"],["fm","Micronesia"],
+    ["md","Moldova"],["mc","Monaco"],["mn","Mongolia"],
+    ["me","Montenegro"],["ma","Morocco"],["mz","Mozambique"],
+    ["mm","Myanmar"],["na","Namibia"],["nr","Nauru"],
+    ["np","Nepal"],["nl","Netherlands"],["nz","New Zealand"],
+    ["ni","Nicaragua"],["ne","Niger"],["ng","Nigeria"],
+    ["kp","North Korea"],["mk","North Macedonia"],["no","Norway"],
+    ["om","Oman"],["pk","Pakistan"],["pw","Palau"],
+    ["ps","Palestine"],["pa","Panama"],["pg","Papua New Guinea"],
+    ["py","Paraguay"],["pe","Peru"],["ph","Philippines"],
+    ["pl","Poland"],["pt","Portugal"],["pr","Puerto Rico"],
+    ["qa","Qatar"],["ro","Romania"],["ru","Russia"],
+    ["rw","Rwanda"],["kn","Saint Kitts and Nevis"],
+    ["lc","Saint Lucia"],["vc","Saint Vincent and the Grenadines"],
+    ["ws","Samoa"],["sm","San Marino"],["st","São Tomé and Príncipe"],
+    ["sa","Saudi Arabia"],["sn","Senegal"],["rs","Serbia"],
+    ["sc","Seychelles"],["sl","Sierra Leone"],["sg","Singapore"],
+    ["sk","Slovakia"],["si","Slovenia"],["sb","Solomon Islands"],
+    ["so","Somalia"],["za","South Africa"],["kr","South Korea"],
+    ["ss","South Sudan"],["es","Spain"],["lk","Sri Lanka"],
+    ["sd","Sudan"],["sr","Suriname"],["se","Sweden"],
+    ["ch","Switzerland"],["sy","Syria"],["tw","Taiwan"],
+    ["tj","Tajikistan"],["tz","Tanzania"],["th","Thailand"],
+    ["tl","Timor-Leste"],["tg","Togo"],["to","Tonga"],
+    ["tt","Trinidad and Tobago"],["tn","Tunisia"],["tr","Turkey"],
+    ["tm","Turkmenistan"],["tv","Tuvalu"],["ug","Uganda"],
+    ["ua","Ukraine"],["ae","United Arab Emirates"],
+    ["gb","United Kingdom"],["us","United States"],
+    ["uy","Uruguay"],["uz","Uzbekistan"],["vu","Vanuatu"],
+    ["va","Vatican City"],["ve","Venezuela"],["vn","Vietnam"],
+    ["ye","Yemen"],["zm","Zambia"],["zw","Zimbabwe"]
+  ];
+
+  const dropdown = document.getElementById("countryDropdown");
+  const countryButton = document.getElementById("countryButton");
+  const countryMenu = document.getElementById("countryMenu");
+  const countrySearch = document.getElementById("countrySearch");
+  const countryList = document.getElementById("countryList");
+  const countryValue = document.getElementById("countryValue");
+  const selectedCountry = document.getElementById("selectedCountry");
+  const countryError = document.getElementById("countryError");
+
+  if (!dropdown) return;
+
+  let selectedCode = "";
+
+  // India first, followed by the other countries.
+  const sortedCountries = [
+    ...countries.filter(country => country[0] === "in"),
+    ...countries.filter(country => country[0] !== "in")
+  ];
+
+  function renderCountries(searchText = "") {
+    const filtered = sortedCountries.filter(country =>
+      country[1].toLowerCase().includes(searchText.toLowerCase())
+    );
+
+    countryList.innerHTML = "";
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("li");
+      empty.textContent = "No results";
+      empty.style.cursor = "default";
+      countryList.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(([code, name]) => {
+      const item = document.createElement("li");
+
+      if (selectedCode === code) {
+        item.classList.add("selected");
+      }
+
+      const flag = document.createElement("img");
+      flag.src = "https://flagcdn.com/w20/" + code + ".png";
+      flag.srcset = "https://flagcdn.com/w40/" + code + ".png 2x";
+      flag.alt = "";
+      flag.width = 20;
+      flag.height = 14;
+
+      const label = document.createElement("span");
+      label.textContent = name;
+      label.style.flex = "1";
+
+      item.appendChild(flag);
+      item.appendChild(label);
+
+      if (selectedCode === code) {
+        const check = document.createElement("span");
+        check.textContent = "✓";
+        check.style.color = "#0b3d91";
+        item.appendChild(check);
+      }
+
+      item.addEventListener("click", function () {
+        selectedCode = code;
+        countryValue.value = name;
+        selectedCountry.textContent = name;
+        countryButton.classList.add("has-value");
+        countryError.classList.remove("show");
+
+        countryMenu.classList.remove("show");
+        countryButton.setAttribute("aria-expanded", "false");
+        countrySearch.value = "";
+
+        renderCountries();
+      });
+
+      countryList.appendChild(item);
+    });
+  }
+
+  renderCountries();
+
+  countryButton.addEventListener("click", function () {
+    const isOpen = countryMenu.classList.toggle("show");
+
+    countryButton.setAttribute("aria-expanded", String(isOpen));
+
+    if (isOpen) {
+      countrySearch.focus();
+    }
+  });
+
+  countrySearch.addEventListener("input", function () {
+    renderCountries(countrySearch.value);
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!dropdown.contains(event.target)) {
+      countryMenu.classList.remove("show");
+      countryButton.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  // Allow digits only in phone fields.
+  const whatsappInput = document.getElementById("contactWhatsapp");
+  const phoneInput = document.getElementById("contactPhone");
+
+  whatsappInput.addEventListener("input", function () {
+    this.value = this.value.replace(/[^0-9]/g, "").slice(0, 15);
+  });
+
+  phoneInput.addEventListener("input", function () {
+    this.value = this.value.replace(/[^0-9]/g, "").slice(0, 10);
+  });
+
+  // Form validation and submission.
+  const contactForm = document.getElementById("contactForm");
+  const notice = document.getElementById("contactFormNotice");
+
+  contactForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    if (!countryValue.value) {
+      countryError.classList.add("show");
+      countryButton.focus();
+      return;
+    }
+
+    if (!contactForm.checkValidity()) {
+      contactForm.reportValidity();
+      return;
+    }
+
+    notice.textContent =
+      "Your message is ready. Connect a recipient email or backend to enable delivery.";
+
+    // Form delivery has not been connected yet.
+    // Form values can be collected using:
+    // const data = Object.fromEntries(new FormData(contactForm));
+  });
+
+})();
+</script>
+<!-- END CONTACT FORM SECTION -->
 <!-- end: SUBSCRIBE -->
 <!-- Footer -->
 <footer class="footer-dark text-center" id="footer">
