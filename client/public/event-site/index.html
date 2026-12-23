@@ -1378,610 +1378,385 @@ Magnus Group <a href="/about/testimonials-reviews">Biofuels Conference Reviews</
 </div>
 </section>
 <!-- end: Testimonial Carousel -->
-<!-- SUBSCRIBE -->
-<!-- CONTACT FORM SECTION -->
-<section class="contact-section">
-  <div class="contact-container">
 
-    <div class="contact-heading">
-      <h2>GET IN TOUCH</h2>
-      <p>Have a question? Send us a message.</p>
+<!-- CONTACT FORM SECTION -->
+<section id="velentra-contact-section">
+  <div class="velentra-contact-container">
+
+    <!-- LEFT CONTENT -->
+    <div class="velentra-contact-info">
+      <h2>Have a Question? We're here to Help.</h2>
+      <p>
+        Whether you are interested in participating, presenting your research
+        or learning more about our upcoming conferences, feel free to reach
+        out to us. Our team will be happy to assist you with the information
+        you need.
+      </p>
     </div>
 
-    <form id="contactForm" class="contact-form" autocomplete="on">
+    <!-- RIGHT FORM -->
+    <div class="velentra-contact-card">
 
-      <div class="contact-form-grid">
+      <form id="velentraContactForm">
 
-        <div class="contact-field">
-          <label for="contactName">Your name <span>*</span></label>
-          <input
-            type="text"
-            id="contactName"
-            name="name"
-            placeholder="Your name"
-            autocomplete="name"
-            required
-          >
-        </div>
+        <div class="velentra-form-grid">
 
-        <div class="contact-field">
-          <label for="contactEmail">Email address <span>*</span></label>
-          <input
-            type="email"
-            id="contactEmail"
-            name="email"
-            placeholder="you@example.com"
-            autocomplete="email"
-            required
-          >
-        </div>
-
-        <div class="contact-field">
-          <label>Country <span>*</span></label>
-
-          <div class="country-dropdown" id="countryDropdown">
-
-            <button
-              type="button"
-              class="country-button"
-              id="countryButton"
-              aria-expanded="false"
-            >
-              <span id="selectedCountry">Select country</span>
-              <span>▼</span>
-            </button>
-
-            <div class="country-menu" id="countryMenu">
-              <input
-                type="text"
-                id="countrySearch"
-                placeholder="Search country..."
-                autocomplete="off"
-              >
-
-              <ul id="countryList"></ul>
-            </div>
-
+          <!-- NAME -->
+          <div class="velentra-field">
+            <label for="velentra-name">Your name <span>*</span></label>
+            <input
+              type="text"
+              id="velentra-name"
+              name="name"
+              placeholder="Your name"
+              autocomplete="name"
+              required
+            />
           </div>
 
-          <input type="hidden" id="countryValue" name="country">
+          <!-- EMAIL -->
+          <div class="velentra-field">
+            <label for="velentra-email">Email address <span>*</span></label>
+            <input
+              type="email"
+              id="velentra-email"
+              name="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
 
-          <small class="country-error" id="countryError">
-            Please select your country.
-          </small>
+          <!-- COUNTRY -->
+          <div class="velentra-field">
+            <label for="velentra-country">Country <span>*</span></label>
+            <select id="velentra-country" name="country" required>
+              <option value="">Select country</option>
+              <option>India</option>
+              <option>United States</option>
+              <option>United Kingdom</option>
+              <option>Australia</option>
+              <option>Canada</option>
+              <option>Germany</option>
+              <option>France</option>
+              <option>Italy</option>
+              <option>Spain</option>
+              <option>Japan</option>
+              <option>China</option>
+              <option>Singapore</option>
+              <option>Malaysia</option>
+              <option>United Arab Emirates</option>
+              <option>Saudi Arabia</option>
+              <option>South Africa</option>
+              <option>Bangladesh</option>
+              <option>Pakistan</option>
+              <option>Sri Lanka</option>
+              <option>Nepal</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <!-- WHATSAPP -->
+          <div class="velentra-field">
+            <label for="velentra-whatsapp">WhatsApp number <span>*</span></label>
+            <input
+              type="tel"
+              id="velentra-whatsapp"
+              name="whatsapp"
+              placeholder="With country code, e.g. 919876543210"
+              minlength="10"
+              maxlength="15"
+              pattern="[0-9]{10,15}"
+              inputmode="numeric"
+              required
+            />
+          </div>
+
+          <!-- CONTACT NUMBER -->
+          <div class="velentra-field">
+            <label for="velentra-phone">Contact number <span>*</span></label>
+            <input
+              type="tel"
+              id="velentra-phone"
+              name="phone"
+              placeholder="10 digits"
+              minlength="10"
+              maxlength="10"
+              pattern="[0-9]{10}"
+              inputmode="numeric"
+              required
+            />
+          </div>
+
         </div>
 
-        <div class="contact-field">
-          <label for="contactWhatsapp">WhatsApp number <span>*</span></label>
-          <input
-            type="tel"
-            id="contactWhatsapp"
-            name="whatsapp"
-            placeholder="With country code, e.g. 919876543210"
-            minlength="10"
-            maxlength="15"
-            pattern="[0-9]{10,15}"
-            inputmode="numeric"
-            autocomplete="tel"
-            title="Enter 10 to 15 digits."
+        <!-- MESSAGE -->
+        <div class="velentra-field velentra-message-field">
+          <label for="velentra-message">Message <span>*</span></label>
+          <textarea
+            id="velentra-message"
+            name="message"
+            rows="2"
+            placeholder="Tell us a little about your event..."
             required
-          >
+          ></textarea>
         </div>
 
-        <div class="contact-field">
-          <label for="contactPhone">Contact number <span>*</span></label>
-          <input
-            type="tel"
-            id="contactPhone"
-            name="phone"
-            placeholder="10 digits"
-            minlength="10"
-            maxlength="10"
-            pattern="[0-9]{10}"
-            inputmode="numeric"
-            title="Enter exactly 10 digits."
-            required
-          >
+        <!-- SUBMIT -->
+        <div class="velentra-submit-area">
+          <button type="submit" class="velentra-submit-button">
+            Send Message <span aria-hidden="true">→</span>
+          </button>
+          <p id="velentra-form-notice" role="status"></p>
         </div>
 
-      </div>
+      </form>
+    </div>
 
-      <div class="contact-field contact-message">
-        <label for="contactMessage">Message <span>*</span></label>
-        <textarea
-          id="contactMessage"
-          name="message"
-          rows="3"
-          placeholder="Tell us a little about your event..."
-          required
-        ></textarea>
-      </div>
-
-      <div class="contact-submit">
-        <button type="submit" class="contact-submit-button">
-          Send Message <span>→</span>
-        </button>
-
-        <p id="contactFormNotice" role="status"></p>
-      </div>
-
-    </form>
   </div>
 </section>
 
 <style>
-.contact-section {
-  width: 100%;
-  padding: 65px 20px;
-  background: #f8fafc;
-  font-family: 'Poppins', sans-serif;
-  box-sizing: border-box;
-}
-
-.contact-container {
-  max-width: 1000px;
-  margin: 0 auto;
-}
-
-.contact-heading {
-  text-align: center;
-  margin-bottom: 35px;
-}
-
-.contact-heading h2 {
-  font-size: 28px;
-  font-weight: 700;
-  color: #172033;
-  margin: 0 0 10px;
-}
-
-.contact-heading p {
-  font-size: 14px;
-  color: #64748b;
-  margin: 0;
-}
-
-.contact-form {
-  background: #fff;
-  padding: 35px;
-  border-radius: 12px;
-  box-shadow: 0 5px 25px rgba(0,0,0,0.06);
-}
-
-.contact-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-}
-
-.contact-field {
-  position: relative;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.contact-field label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #334155;
-}
-
-.contact-field label span {
-  color: #e11d48;
-  margin-left: 3px;
-}
-
-.contact-field input,
-.contact-field textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px 13px;
-  font-family: 'Poppins', sans-serif;
-  font-size: 13px;
-  color: #1e293b;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.contact-field input:focus,
-.contact-field textarea:focus {
-  border-color: #0b3d91;
-}
-
-.contact-field input::placeholder,
-.contact-field textarea::placeholder {
-  color: #94a3b8;
-}
-
-.contact-field textarea {
-  resize: vertical;
-  min-height: 85px;
-}
-
-.contact-message {
-  margin-top: 22px;
-}
-
-/* Country dropdown */
-
-.country-dropdown {
-  position: relative;
-  width: 100%;
-}
-
-.country-button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 13px;
-  font-family: 'Poppins', sans-serif;
-  font-size: 13px;
-  text-align: left;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  cursor: pointer;
-  color: #94a3b8;
-}
-
-.country-button.has-value {
-  color: #1e293b;
-}
-
-.country-menu {
-  display: none;
-  position: absolute;
-  top: calc(100% + 5px);
-  left: 0;
-  right: 0;
-  z-index: 9999;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  box-shadow: 0 12px 28px rgba(0,0,0,0.14);
-  overflow: hidden;
-}
-
-.country-menu.show {
-  display: block;
-}
-
-.country-menu input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 11px 12px;
-  font-family: 'Poppins', sans-serif;
-  font-size: 13px;
-  border: none;
-  border-bottom: 1px solid #e2e8f0;
-  outline: none;
-}
-
-.country-menu ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.country-menu li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 12px;
-  font-size: 13px;
-  color: #1e293b;
-  cursor: pointer;
-}
-
-.country-menu li:hover {
-  background: #f1f5f9;
-}
-
-.country-menu li.selected {
-  background: #eef4ff;
-  font-weight: 600;
-}
-
-.country-menu img {
-  width: 20px;
-  height: 14px;
-  object-fit: cover;
-  border-radius: 2px;
-}
-
-.country-error {
-  display: none;
-  color: #e11d48;
-  font-size: 11px;
-}
-
-.country-error.show {
-  display: block;
-}
-
-/* Submit button */
-
-.contact-submit {
-  margin-top: 25px;
-}
-
-.contact-submit-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 25px;
-  background: #0b3d91;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-family: 'Poppins', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.contact-submit-button:hover {
-  background: #082d6c;
-}
-
-.contact-submit-button span {
-  font-size: 18px;
-}
-
-#contactFormNotice {
-  margin: 12px 0 0;
-  font-size: 13px;
-  color: #0b7a45;
-}
-
-@media (max-width: 650px) {
-  .contact-section {
-    padding: 40px 15px;
+  /* CONTACT SECTION */
+  #velentra-contact-section {
+    width: 100%;
+    padding: 30px 20px;
+    background: #effaf7;
+    box-sizing: border-box;
+    font-family: 'Poppins', Arial, sans-serif;
   }
 
-  .contact-form {
-    padding: 22px 16px;
+  #velentra-contact-section * {
+    box-sizing: border-box;
   }
 
-  .contact-form-grid {
-    grid-template-columns: 1fr;
-    gap: 17px;
+  .velentra-contact-container {
+    max-width: 1500px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    align-items: center;
+    gap: 45px;
   }
 
-  .contact-heading h2 {
-    font-size: 23px;
+  /* LEFT CONTENT */
+  .velentra-contact-info {
+    padding: 10px 0;
   }
-}
+
+  .velentra-contact-info h2 {
+    margin: 0 0 12px;
+    color: #243778;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .velentra-contact-info p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.55;
+    max-width: 560px;
+  }
+
+  /* FORM CARD */
+  .velentra-contact-card {
+    width: 100%;
+    padding: 18px 20px;
+    background: #ffffff;
+    border-top: 3px solid #45b8a4;
+    box-shadow: 0 5px 20px rgba(30, 70, 70, 0.07);
+  }
+
+  /* FORM GRID */
+  .velentra-form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px 13px;
+  }
+
+  .velentra-field {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .velentra-field label {
+    margin-bottom: 7px;
+    color: #27366f;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .velentra-field label span {
+    color: #e11d48;
+  }
+
+  .velentra-field input,
+  .velentra-field select,
+  .velentra-field textarea {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    padding: 10px 11px;
+    border: 1px solid #d5d9df;
+    border-radius: 5px;
+    outline: none;
+    background: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.2s ease;
+  }
+
+  .velentra-field input::placeholder,
+  .velentra-field textarea::placeholder {
+    color: #94a3b8;
+  }
+
+  .velentra-field input:focus,
+  .velentra-field select:focus,
+  .velentra-field textarea:focus {
+    border-color: #45b8a4;
+  }
+
+  .velentra-field select {
+    cursor: pointer;
+  }
+
+  /* MESSAGE */
+  .velentra-message-field {
+    margin-top: 12px;
+  }
+
+  .velentra-field textarea {
+    height: 65px;
+    min-height: 65px;
+    resize: vertical;
+  }
+
+  /* BUTTON */
+  .velentra-submit-area {
+    margin-top: 10px;
+  }
+
+  .velentra-submit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    min-width: 155px;
+    height: 42px;
+    padding: 0 17px;
+    border: none;
+    border-radius: 5px;
+    background: #293b80;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .velentra-submit-button:hover {
+    background: #1e2e68;
+  }
+
+  .velentra-submit-button span {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  #velentra-form-notice {
+    display: inline-block;
+    margin: 0 0 0 10px;
+    color: #16845e;
+    font-size: 12px;
+  }
+
+  /* TABLET */
+  @media (max-width: 900px) {
+    .velentra-contact-container {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    .velentra-contact-info h2 {
+      font-size: 25px;
+    }
+  }
+
+  /* MOBILE */
+  @media (max-width: 600px) {
+    #velentra-contact-section {
+      padding: 25px 14px;
+    }
+
+    .velentra-contact-info h2 {
+      font-size: 22px;
+    }
+
+    .velentra-contact-info p {
+      font-size: 13px;
+    }
+
+    .velentra-contact-card {
+      padding: 16px 13px;
+    }
+
+    .velentra-form-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .velentra-field input,
+    .velentra-field select {
+      height: 42px;
+    }
+
+    #velentra-form-notice {
+      display: block;
+      margin: 8px 0 0;
+    }
+  }
 </style>
 
 <script>
-(function () {
-  const countries = [
-    ["af","Afghanistan"],["al","Albania"],["dz","Algeria"],
-    ["ad","Andorra"],["ao","Angola"],["ag","Antigua and Barbuda"],
-    ["ar","Argentina"],["am","Armenia"],["au","Australia"],
-    ["at","Austria"],["az","Azerbaijan"],["bs","Bahamas"],
-    ["bh","Bahrain"],["bd","Bangladesh"],["bb","Barbados"],
-    ["by","Belarus"],["be","Belgium"],["bz","Belize"],
-    ["bj","Benin"],["bt","Bhutan"],["bo","Bolivia"],
-    ["ba","Bosnia and Herzegovina"],["bw","Botswana"],["br","Brazil"],
-    ["bn","Brunei"],["bg","Bulgaria"],["bf","Burkina Faso"],
-    ["bi","Burundi"],["cv","Cabo Verde"],["kh","Cambodia"],
-    ["cm","Cameroon"],["ca","Canada"],["cf","Central African Republic"],
-    ["td","Chad"],["cl","Chile"],["cn","China"],
-    ["co","Colombia"],["km","Comoros"],["cg","Congo"],
-    ["cd","Congo (DR)"],["cr","Costa Rica"],["ci","Côte d'Ivoire"],
-    ["hr","Croatia"],["cu","Cuba"],["cy","Cyprus"],
-    ["cz","Czechia"],["dk","Denmark"],["dj","Djibouti"],
-    ["dm","Dominica"],["do","Dominican Republic"],["ec","Ecuador"],
-    ["eg","Egypt"],["sv","El Salvador"],["gq","Equatorial Guinea"],
-    ["er","Eritrea"],["ee","Estonia"],["sz","Eswatini"],
-    ["et","Ethiopia"],["fj","Fiji"],["fi","Finland"],
-    ["fr","France"],["ga","Gabon"],["gm","Gambia"],
-    ["ge","Georgia"],["de","Germany"],["gh","Ghana"],
-    ["gr","Greece"],["gd","Grenada"],["gt","Guatemala"],
-    ["gn","Guinea"],["gw","Guinea-Bissau"],["gy","Guyana"],
-    ["ht","Haiti"],["hn","Honduras"],["hk","Hong Kong"],
-    ["hu","Hungary"],["is","Iceland"],["in","India"],
-    ["id","Indonesia"],["ir","Iran"],["iq","Iraq"],
-    ["ie","Ireland"],["il","Israel"],["it","Italy"],
-    ["jm","Jamaica"],["jp","Japan"],["jo","Jordan"],
-    ["kz","Kazakhstan"],["ke","Kenya"],["ki","Kiribati"],
-    ["xk","Kosovo"],["kw","Kuwait"],["kg","Kyrgyzstan"],
-    ["la","Laos"],["lv","Latvia"],["lb","Lebanon"],
-    ["ls","Lesotho"],["lr","Liberia"],["ly","Libya"],
-    ["li","Liechtenstein"],["lt","Lithuania"],["lu","Luxembourg"],
-    ["mo","Macao"],["mg","Madagascar"],["mw","Malawi"],
-    ["my","Malaysia"],["mv","Maldives"],["ml","Mali"],
-    ["mt","Malta"],["mh","Marshall Islands"],["mr","Mauritania"],
-    ["mu","Mauritius"],["mx","Mexico"],["fm","Micronesia"],
-    ["md","Moldova"],["mc","Monaco"],["mn","Mongolia"],
-    ["me","Montenegro"],["ma","Morocco"],["mz","Mozambique"],
-    ["mm","Myanmar"],["na","Namibia"],["nr","Nauru"],
-    ["np","Nepal"],["nl","Netherlands"],["nz","New Zealand"],
-    ["ni","Nicaragua"],["ne","Niger"],["ng","Nigeria"],
-    ["kp","North Korea"],["mk","North Macedonia"],["no","Norway"],
-    ["om","Oman"],["pk","Pakistan"],["pw","Palau"],
-    ["ps","Palestine"],["pa","Panama"],["pg","Papua New Guinea"],
-    ["py","Paraguay"],["pe","Peru"],["ph","Philippines"],
-    ["pl","Poland"],["pt","Portugal"],["pr","Puerto Rico"],
-    ["qa","Qatar"],["ro","Romania"],["ru","Russia"],
-    ["rw","Rwanda"],["kn","Saint Kitts and Nevis"],
-    ["lc","Saint Lucia"],["vc","Saint Vincent and the Grenadines"],
-    ["ws","Samoa"],["sm","San Marino"],["st","São Tomé and Príncipe"],
-    ["sa","Saudi Arabia"],["sn","Senegal"],["rs","Serbia"],
-    ["sc","Seychelles"],["sl","Sierra Leone"],["sg","Singapore"],
-    ["sk","Slovakia"],["si","Slovenia"],["sb","Solomon Islands"],
-    ["so","Somalia"],["za","South Africa"],["kr","South Korea"],
-    ["ss","South Sudan"],["es","Spain"],["lk","Sri Lanka"],
-    ["sd","Sudan"],["sr","Suriname"],["se","Sweden"],
-    ["ch","Switzerland"],["sy","Syria"],["tw","Taiwan"],
-    ["tj","Tajikistan"],["tz","Tanzania"],["th","Thailand"],
-    ["tl","Timor-Leste"],["tg","Togo"],["to","Tonga"],
-    ["tt","Trinidad and Tobago"],["tn","Tunisia"],["tr","Turkey"],
-    ["tm","Turkmenistan"],["tv","Tuvalu"],["ug","Uganda"],
-    ["ua","Ukraine"],["ae","United Arab Emirates"],
-    ["gb","United Kingdom"],["us","United States"],
-    ["uy","Uruguay"],["uz","Uzbekistan"],["vu","Vanuatu"],
-    ["va","Vatican City"],["ve","Venezuela"],["vn","Vietnam"],
-    ["ye","Yemen"],["zm","Zambia"],["zw","Zimbabwe"]
-  ];
+  (function () {
+    const form = document.getElementById("velentraContactForm");
 
-  const dropdown = document.getElementById("countryDropdown");
-  const countryButton = document.getElementById("countryButton");
-  const countryMenu = document.getElementById("countryMenu");
-  const countrySearch = document.getElementById("countrySearch");
-  const countryList = document.getElementById("countryList");
-  const countryValue = document.getElementById("countryValue");
-  const selectedCountry = document.getElementById("selectedCountry");
-  const countryError = document.getElementById("countryError");
+    if (!form || form.dataset.initialized === "true") return;
+    form.dataset.initialized = "true";
 
-  if (!dropdown) return;
+    const whatsapp = document.getElementById("velentra-whatsapp");
+    const phone = document.getElementById("velentra-phone");
+    const notice = document.getElementById("velentra-form-notice");
 
-  let selectedCode = "";
-
-  // India first, followed by the other countries.
-  const sortedCountries = [
-    ...countries.filter(country => country[0] === "in"),
-    ...countries.filter(country => country[0] !== "in")
-  ];
-
-  function renderCountries(searchText = "") {
-    const filtered = sortedCountries.filter(country =>
-      country[1].toLowerCase().includes(searchText.toLowerCase())
-    );
-
-    countryList.innerHTML = "";
-
-    if (filtered.length === 0) {
-      const empty = document.createElement("li");
-      empty.textContent = "No results";
-      empty.style.cursor = "default";
-      countryList.appendChild(empty);
-      return;
-    }
-
-    filtered.forEach(([code, name]) => {
-      const item = document.createElement("li");
-
-      if (selectedCode === code) {
-        item.classList.add("selected");
-      }
-
-      const flag = document.createElement("img");
-      flag.src = "https://flagcdn.com/w20/" + code + ".png";
-      flag.srcset = "https://flagcdn.com/w40/" + code + ".png 2x";
-      flag.alt = "";
-      flag.width = 20;
-      flag.height = 14;
-
-      const label = document.createElement("span");
-      label.textContent = name;
-      label.style.flex = "1";
-
-      item.appendChild(flag);
-      item.appendChild(label);
-
-      if (selectedCode === code) {
-        const check = document.createElement("span");
-        check.textContent = "✓";
-        check.style.color = "#0b3d91";
-        item.appendChild(check);
-      }
-
-      item.addEventListener("click", function () {
-        selectedCode = code;
-        countryValue.value = name;
-        selectedCountry.textContent = name;
-        countryButton.classList.add("has-value");
-        countryError.classList.remove("show");
-
-        countryMenu.classList.remove("show");
-        countryButton.setAttribute("aria-expanded", "false");
-        countrySearch.value = "";
-
-        renderCountries();
+    function allowDigits(input, maxLength) {
+      input.addEventListener("input", function () {
+        this.value = this.value.replace(/[^0-9]/g, "").slice(0, maxLength);
       });
+    }
 
-      countryList.appendChild(item);
+    allowDigits(whatsapp, 15);
+    allowDigits(phone, 10);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      if (!form.reportValidity()) return;
+
+      notice.textContent =
+        "Your message is ready. Connect a recipient email to enable delivery.";
+
+      form.reset();
     });
-  }
-
-  renderCountries();
-
-  countryButton.addEventListener("click", function () {
-    const isOpen = countryMenu.classList.toggle("show");
-
-    countryButton.setAttribute("aria-expanded", String(isOpen));
-
-    if (isOpen) {
-      countrySearch.focus();
-    }
-  });
-
-  countrySearch.addEventListener("input", function () {
-    renderCountries(countrySearch.value);
-  });
-
-  document.addEventListener("click", function (event) {
-    if (!dropdown.contains(event.target)) {
-      countryMenu.classList.remove("show");
-      countryButton.setAttribute("aria-expanded", "false");
-    }
-  });
-
-  // Allow digits only in phone fields.
-  const whatsappInput = document.getElementById("contactWhatsapp");
-  const phoneInput = document.getElementById("contactPhone");
-
-  whatsappInput.addEventListener("input", function () {
-    this.value = this.value.replace(/[^0-9]/g, "").slice(0, 15);
-  });
-
-  phoneInput.addEventListener("input", function () {
-    this.value = this.value.replace(/[^0-9]/g, "").slice(0, 10);
-  });
-
-  // Form validation and submission.
-  const contactForm = document.getElementById("contactForm");
-  const notice = document.getElementById("contactFormNotice");
-
-  contactForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-
-    if (!countryValue.value) {
-      countryError.classList.add("show");
-      countryButton.focus();
-      return;
-    }
-
-    if (!contactForm.checkValidity()) {
-      contactForm.reportValidity();
-      return;
-    }
-
-    notice.textContent =
-      "Your message is ready. Connect a recipient email or backend to enable delivery.";
-
-    // Form delivery has not been connected yet.
-    // Form values can be collected using:
-    // const data = Object.fromEntries(new FormData(contactForm));
-  });
-
-})();
+  })();
 </script>
 <!-- END CONTACT FORM SECTION -->
-<!-- end: SUBSCRIBE -->
+
 <!-- Footer -->
 <footer class="footer-dark text-center" id="footer">
 <div class="copyright-content">
