@@ -59,15 +59,30 @@ type QuickLink = { id: string; label: string; url: string };
 type PastConferenceLink = { id: string; label: string; url: string };
 type PastConferenceInfoRecord = { id: string; title: string; text: string; imageUrl: string; links: PastConferenceLink[]; status: string };
 
+// const defaultNavbarItems: NavbarItem[] = [
+//   { id: "nav-home", label: "Home", url: "/", children: [] },
+//   { id: "nav-scientific-sessions", label: "Scientific Sessions", url: "/program/scientific-sessions", children: [] },
+//   { id: "nav-speakers", label: "Speakers", url: "/speakers", children: [] },
+//   { id: "nav-program", label: "Program", url: "/program", children: [] },
+//   { id: "nav-information", label: "Information", url: "/information", children: [] },
+//   { id: "nav-about", label: "About", url: "/about", children: [] },
+//   { id: "nav-contact", label: "Contact", url: "/contact", children: [] },
+//   { id: "nav-register", label: "Register", url: "/register", children: [] },
+// ];
+const nav = (label: string, url: string, subs: [string, string][] = []): NavbarItem => ({
+  id: `nav-${label}`, label, url,
+  children: subs.map(([name, link]) => ({ id: `sub-${label}-${name}`, label: name, url: link })),
+});
 const defaultNavbarItems: NavbarItem[] = [
-  { id: "nav-home", label: "Home", url: "/", children: [] },
-  { id: "nav-scientific-sessions", label: "Scientific Sessions", url: "/program/scientific-sessions", children: [] },
-  { id: "nav-speakers", label: "Speakers", url: "/speakers", children: [] },
-  { id: "nav-program", label: "Program", url: "/program", children: [] },
-  { id: "nav-information", label: "Information", url: "/information", children: [] },
-  { id: "nav-about", label: "About", url: "/about", children: [] },
-  { id: "nav-contact", label: "Contact", url: "/contact", children: [] },
-  { id: "nav-register", label: "Register", url: "/register", children: [] },
+  nav("Home", "/"),
+  nav("Scientific Committee", "/scientific-committee"),
+  nav("Speakers", "#", ["2027", "2026", "2025", "2022"].map(y => [`Biofuels ${y}`, `/speakers/${y}`] as [string, string])),
+  nav("Program", "#", [["Scientific Sessions", "/program/scientific-sessions"]]),
+  nav("Information", "#", [["Venue", "/information/venue"], ["Accommodation", "/information/accommodation"], ["Guidelines", "/information/guidelines"], ["FAQ", "/information/faq"], ["Important Dates", "/information/important-dates"], ["Initial Announcement", "/uploads/pdfs/initial-announcement.pdf"], ["Conference Brochure", "/information/conference-brochure"]]),
+  nav("About", "#", [["Past Events", "/about/past-events"], ["About Organizer", "/about/about-organizer"], ["Testimonials / Reviews", "/about/testimonials-reviews"]]),
+  nav("Contact", "/contact"),
+  nav("Submit Abstract", "/submit-abstract"),
+  nav("Register", "/register"),
 ];
 const defaultQuickLinks: QuickLink[] = [
   { id: "quick-brochure", label: "Conference Brochure", url: "/information/conference-brochure" },
@@ -1021,6 +1036,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
           : JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "{}");
         const sectionId = ({ "header-section": "header", "footer-section": "footer", "theme-settings": "theme", "conference-credits": "conference-credits" } as Record<string, string>)[active.id] || active.id;
         const canonicalValues = Object.fromEntries(Object.entries(formValues).map(([label, value]) => [siteSettingsAliases[active.id]?.[label] || label, value]));
+                if (active.id === "header-section") Object.assign(canonicalValues, { navbarItems, quickLinksTitle, quickLinks });
         const serialized = JSON.stringify({ ...current, [sectionId]: { ...(current[sectionId] || {}), ...canonicalValues } });
         // Keep this write in session storage and persist explicitly below. A localStorage
         // write would also trigger the global storage bridge, causing a second concurrent
@@ -1319,6 +1335,9 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
             </section>
             <section className="employee-search-tables-card"><h2>Search Tables</h2><div>{emailSearchTables.map(table => <span key={table}>{table}</span>)}</div></section>
           </>
+        // ) : isSettings ? (
+          ) : active.id === "header-section" ? (
+          renderHeaderSectionEditor()
         ) : isSettings ? (
           <div className="employee-settings-grid">
             {active.id === "header-section" ? renderHeaderSectionEditor() : activeFields.map(field => <label className="employee-setting-card" key={field.label}>
