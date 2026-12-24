@@ -170,7 +170,7 @@
     #footer .vf-menu > li { position:relative; border:0; padding:0; }
     #footer .vf-menu > li > a { display:block; padding:8px 0; text-transform:uppercase; }
     #footer .vf-menu .vf-sub { display:none; position:absolute; bottom:100%; left:0; z-index:1000; min-width:220px; margin:0; padding:6px 0; list-style:none; text-align:left; background:#fff !important; border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
-    #footer .vf-menu > li:hover > .vf-sub, #footer .vf-menu > li:focus-within > .vf-sub { display:block; }
+    #footer .vf-menu > li.vf-open > .vf-sub, #footer .vf-menu > li:focus-within > .vf-sub { display:block; }
     #footer .vf-menu .vf-sub li { display:block; border:0; margin:0; padding:0; }
     #footer .vf-menu .vf-sub a { display:block; padding:7px 14px; color:#222 !important; }
     #footer .vf-menu .vf-sub a:hover { background:#f0f0f0; }`;
@@ -209,4 +209,13 @@
   // Rebuild when the saved menu replaces the header
   new MutationObserver(build).observe(header, { childList: true });
   build();
+    // Open on click; close on second click or clicking outside
+  document.addEventListener('click', e => {
+    const li = e.target.closest?.('#footer .vf-menu > li > a')?.parentElement;
+    const hasSub = !!li?.querySelector('.vf-sub');
+    if (hasSub) e.preventDefault();
+    footer.querySelectorAll(':scope > li').forEach(other => {
+      other.classList.toggle('vf-open', hasSub && other === li && !other.classList.contains('vf-open'));
+    });
+  });
 })();
