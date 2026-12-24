@@ -95,3 +95,75 @@
   window.addEventListener('storage', load);
   load();
 })();
+// Header and footer menu from Site Settings → Header Section
+(() => {
+  const eventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
+  const key = `velentra-section-content-${eventId}`;
+  let items = null;
+
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids);
+    return node;
+  };
+  const link = (item, text = item.label) => {
+    const url = String(item.url || '#').trim();
+    return el('a', { href: /^javascript:/i.test(url) ? '#' : url }, text);
+  };
+
+  const draw = () => {
+    if (!items) return;
+    const header = document.querySelector('#mainMenu nav > ul');
+    header?.replaceChildren(...items.map(item => {
+      if (item.children?.length) {
+        const button = el('button', { type: 'button', className: 'dropdown-toggle-btn' },
+          `${item.label} `, el('i', { className: 'fa fa-angle-down' }));
+        return el('li', { className: 'dropdown' }, button,
+          el('ul', { className: 'dropdown-menu' }, ...item.children.map(c => el('li', {}, link(c)))));
+      }
+      const special = /submit-abstract/i.test(item.url) ? 'spl-1' : /register/i.test(item.url) ? 'spl-2' : '';
+      return el('li', { className: special }, link(item, special ? el('span', {}, item.label) : item.label));
+    }));
+
+    const footer = document.querySelector('#footer .footer-nav > ul');
+    if (!footer) return;
+    footer.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px;';
+    footer.replaceChildren(...items.map(item => el('li', { style: 'text-align:left;border:0;' },
+      el('b', {}, link(item)),
+      ...(item.children || []).map(c => el('div', { style: 'font-weight:400;font-size:12px;' }, link(c)))
+    )));
+  };
+
+  const apply = raw => {
+    try {
+      const content = JSON.parse(raw);
+      const list = (content.header || content['header-section'])?.navbarItems;
+      if (Array.isArray(list)) { items = list; draw(); }
+    } catch { /* nothing saved yet */ }
+  };
+
+  const load = async () => {
+    apply(sessionStorage.getItem(key) || localStorage.getItem(key) || '{}');
+    try {
+      const res = await fetch(`/api/state?eventId=${encodeURIComponent(eventId)}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { rows = [] } = await res.json();
+      const row = rows.find(r => r.storageKey === key);
+      if (row) apply(row.value);
+    } catch { /* API unavailable */ }
+  };
+
+  // Mobile dropdown open/close
+  document.addEventListener('click', e => {
+    const button = e.target.closest?.('#mainMenu .dropdown-toggle-btn');
+    if (!button || window.innerWidth >= 992) return;
+    e.stopPropagation();
+    const menu = button.nextElementSibling;
+    const open = button.parentElement.classList.toggle('resp-active');
+    menu.style.cssText = open ? 'display:block;opacity:1;visibility:visible;' : '';
+  }, true);
+
+  window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
+  window.addEventListener('storage', load);
+  load();
+})();
