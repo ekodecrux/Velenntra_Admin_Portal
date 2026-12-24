@@ -124,16 +124,7 @@
       const special = /submit-abstract/i.test(item.url) ? 'spl-1' : /register/i.test(item.url) ? 'spl-2' : '';
       return el('li', { className: special }, link(item, special ? el('span', {}, item.label) : item.label));
     }));
-
-    const footer = document.querySelector('#footer .footer-nav > ul');
-    if (!footer) return;
-    footer.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px;';
-    footer.replaceChildren(...items.map(item => el('li', { style: 'text-align:left;border:0;' },
-      el('b', {}, link(item)),
-      ...(item.children || []).map(c => el('div', { style: 'font-weight:400;font-size:12px;' }, link(c)))
-    )));
   };
-
   const apply = raw => {
     try {
       const content = JSON.parse(raw);
@@ -166,4 +157,56 @@
   window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
   window.addEventListener('storage', load);
   load();
+})();
+// Footer menu copies the header menu, with hover dropdowns
+(() => {
+  const header = document.querySelector('#mainMenu nav > ul');
+  const footer = document.querySelector('#footer .footer-nav > ul');
+  if (!header || !footer) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #footer .vf-menu { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 18px; }
+    #footer .vf-menu > li { position:relative; border:0; padding:0; }
+    #footer .vf-menu > li > a { display:block; padding:8px 0; text-transform:uppercase; }
+    #footer .vf-menu .vf-sub { display:none; position:absolute; bottom:100%; left:0; z-index:1000; min-width:220px; margin:0; padding:6px 0; list-style:none; text-align:left; background:#fff !important; border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
+    #footer .vf-menu > li:hover > .vf-sub, #footer .vf-menu > li:focus-within > .vf-sub { display:block; }
+    #footer .vf-menu .vf-sub li { display:block; border:0; margin:0; padding:0; }
+    #footer .vf-menu .vf-sub a { display:block; padding:7px 14px; color:#222 !important; }
+    #footer .vf-menu .vf-sub a:hover { background:#f0f0f0; }`;
+  document.head.appendChild(style);
+
+  const copyLink = (source, text) => {
+    const a = document.createElement('a');
+    a.href = source?.getAttribute('href') || '#';
+    a.textContent = text;
+    if (a.getAttribute('href') === '#') a.addEventListener('click', e => e.preventDefault());
+    return a;
+  };
+
+  const build = () => {
+    footer.classList.add('vf-menu');
+    footer.replaceChildren(...Array.from(header.children).map(item => {
+      const li = document.createElement('li');
+      const top = item.querySelector(':scope > a, :scope > button');
+      const subs = item.querySelectorAll(':scope > ul a');
+      const name = top?.textContent.trim() || '';
+      li.append(copyLink(top, subs.length ? `${name} ▾` : name));
+      if (subs.length) {
+        const ul = document.createElement('ul');
+        ul.className = 'vf-sub';
+        subs.forEach(sub => {
+          const row = document.createElement('li');
+          row.append(copyLink(sub, sub.textContent.trim()));
+          ul.append(row);
+        });
+        li.append(ul);
+      }
+      return li;
+    }));
+  };
+
+  // Rebuild when the saved menu replaces the header
+  new MutationObserver(build).observe(header, { childList: true });
+  build();
 })();
