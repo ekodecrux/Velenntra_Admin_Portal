@@ -47,3 +47,51 @@
 
   syncFooterLogo();
 })();
+// Footer colours from Site Settings → Theme Settings
+(() => {
+  const eventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
+  const key = `velentra-section-content-${eventId}`;
+  const style = document.createElement('style');
+  document.head.appendChild(style);
+
+  const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
+
+  // White text on dark colours, dark text on light colours
+  const textFor = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#111111' : '#ffffff';
+  };
+
+  const paint = (selector, bg) => `
+    ${selector} { background: ${bg} !important; }
+    ${selector}, ${selector} :is(a, p, h4, h5, li, b, strong, div, i) { color: ${textFor(bg)} !important; }`;
+
+  const apply = raw => {
+    try {
+      const content = JSON.parse(raw);
+      const theme = { ...content['theme-settings'], ...content.theme };
+      const main = theme.themeColor;
+      const accent = isHex(theme.accentColor) ? theme.accentColor : main;
+      if (!isHex(main)) return;
+      style.textContent =
+        paint('#footer', main) +
+        paint('#footer .footer-content', accent) +
+        '#footer .copyright-content, #footer .footer-content .container { background: transparent !important; }';
+    } catch { /* no saved theme yet */ }
+  };
+
+  const load = async () => {
+    apply(sessionStorage.getItem(key) || localStorage.getItem(key) || '{}');
+    try {
+      const res = await fetch(`/api/state?eventId=${encodeURIComponent(eventId)}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { rows = [] } = await res.json();
+      const row = rows.find(r => r.storageKey === key);
+      if (row) apply(row.value);
+    } catch { /* API unavailable */ }
+  };
+
+  window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
+  window.addEventListener('storage', load);
+  load();
+})();
