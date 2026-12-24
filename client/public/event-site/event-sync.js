@@ -18,3 +18,32 @@
   };
   document.addEventListener('click', event => { const link = event.target.closest?.('a[href]'); if (!link) return; const href = link.href || ''; if (/submit-abstract/i.test(href)) { event.preventDefault(); window.location.href = `/event-site/submit-abstract.html?event=${encodeURIComponent(eventId)}`; } else if (/brochure|initial-announcement|final-program|abstract-book/i.test(href)) { event.preventDefault(); window.location.href = `/event-site/conference-brochure.html?event=${encodeURIComponent(eventId)}&resource=${encodeURIComponent(href)}`; } });
 })();
+
+// Show the header logo in the footer too
+(() => {
+  const syncFooterLogo = () => {
+    const headerLogo = document.querySelector('.top-header img.top-logo');
+    if (!headerLogo || !headerLogo.getAttribute('src')) return;
+
+    document.querySelectorAll('#footer .f-logo img').forEach(footerLogo => {
+      ['src', 'alt', 'title'].forEach(attr => {
+        const value = headerLogo.getAttribute(attr);
+        if (value !== null && footerLogo.getAttribute(attr) !== value) {
+          footerLogo.setAttribute(attr, value);
+        }
+      });
+      footerLogo.style.maxWidth = '100%';
+      footerLogo.style.height = 'auto';
+    });
+  };
+
+  // Runs again when the saved logo loads from the database after the page opens
+  new MutationObserver(syncFooterLogo).observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['src', 'alt', 'title']
+  });
+
+  syncFooterLogo();
+})();
