@@ -120,7 +120,7 @@ const sessionDateToInput = (value: string) => {
   if (!value) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().slice(0, 10);
+return Number.isNaN(parsed.getTime()) ? "" : parsed.toLocaleDateString("en-CA");
 };
 const sessionDateToDisplay = (value: string) => {
   if (!value) return "";
@@ -459,7 +459,34 @@ function applyWebsiteConfig(eventId: string, frame: HTMLIFrameElement) {
 function getFeature(id: string) {
   return allFeatures.find(feature => feature.id === id) ?? allFeatures[0];
 }
+function useServerRows<T>(name: string, eventId: string) {
+  const key = `velentra-${name}-${eventId || "global"}`;
+  const [rows, setState] = useState<T[]>([]);
+  const store = useMemo(() => ({ rows: [] as T[], ready: false }), [key]);
 
+  useEffect(() => {
+    setState([]);
+    fetch(`/api/state?eventId=${encodeURIComponent(eventId || "global")}`, { credentials: "same-origin", cache: "no-store" })
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(data => {
+        const row = (data.rows || []).find((x: { storageKey?: string }) => x.storageKey === key);
+        store.rows = row ? JSON.parse(row.value) : [];
+        store.ready = true;
+        setState(store.rows);
+      })
+      .catch(() => window.alert("Could not load saved records. Please refresh."));
+  }, [key]);
+
+  const setRows = (next: T[] | ((current: T[]) => T[])) => {
+    if (!store.ready) { window.alert("Records are not loaded yet."); return; }
+    store.rows = typeof next === "function" ? next(store.rows) : next;
+    setState(store.rows);
+    persistServerState(key, eventId || "global", JSON.stringify(store.rows))
+      .then(() => document.querySelectorAll("iframe").forEach(f => f.contentWindow?.postMessage({ type: "velentra-config-sync" }, "*")))
+      .catch(() => window.alert("Save failed. Please try again."));
+  };
+  return [rows, setRows] as const;
+}
 export default function EmployeeDashboard({ onBack, username, eventId = "global", eventTitle, initialFeature = "dashboard" }: { onBack: () => void; username: string; eventId?: string; eventTitle?: string; initialFeature?: string }) {
   const [activeId, setActiveId] = useState(initialFeature);
   const [mobileNav, setMobileNav] = useState(false);
@@ -520,7 +547,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   });
   const [abstractSearch, setAbstractSearch] = useState("");
   const [abstractSubmissionUrl, setAbstractSubmissionUrl] = useState("");
-  const [sessionRows, setSessionRows] = useState<SessionRecord[]>(() => { const stored = readEventRows<SessionRecord>("conference-sessions", eventId); return stored.length ? stored : defaultSessions; });
+ const [sessionRows, setSessionRows] = useServerRows<SessionRecord>("schedule2", eventId);
   const [scheduleDays, setScheduleDays] = useState<string[]>(() => { try { const stored = JSON.parse(localStorage.getItem(`velentra-schedule-days-${eventId || "global"}`) || sessionStorage.getItem(`velentra-schedule-days-${eventId || "global"}`) || "null"); return Array.isArray(stored) && stored.length ? stored : Array.from({ length: 10 }, (_, index) => `Day ${index + 1}`); } catch { return Array.from({ length: 10 }, (_, index) => `Day ${index + 1}`); } });
   const [sessionSearch, setSessionSearch] = useState("");
   const [sessionDayFilter, setSessionDayFilter] = useState("All days");
@@ -547,14 +574,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   });
   const [testimonialView, setTestimonialView] = useState("Default");
   const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
-  const persistConferenceSessions = async (rows: SessionRecord[]) => {
-    const key = `velentra-conference-sessions-${eventId || "global"}`;
-    const serialized = JSON.stringify(rows);
-    localStorage.setItem(key, serialized);
-    sessionStorage.setItem(key, serialized);
-    await persistServerState(key, eventId || "global", serialized);
-    document.querySelectorAll<HTMLIFrameElement>("iframe").forEach(frame => frame.contentWindow?.postMessage({ type: "velentra-session-sync" }, "*"));
-  };
+ const persistConferenceSessions = async (_rows: SessionRecord[]) => {}; // useServerRows saves
   useEffect(() => { try { const serialized = JSON.stringify(testimonialRows); localStorage.setItem(testimonialStorageKey(eventId), serialized); sessionStorage.setItem(testimonialStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, testimonialRows]);
   useEffect(() => { try { const serialized = JSON.stringify(galleryRows); localStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); sessionStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, galleryRows]);
   useEffect(() => { try { const serialized = JSON.stringify(videoReviewRows); localStorage.setItem(videoReviewStorageKey(eventId), serialized); sessionStorage.setItem(videoReviewStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, videoReviewRows]);
@@ -595,13 +615,12 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   useEffect(() => {
     try { const serialized = JSON.stringify(abstractRows); localStorage.setItem(abstractStorageKey(eventId), serialized); sessionStorage.setItem(abstractStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ }
   }, [eventId, abstractRows]);
-  useEffect(() => { void persistConferenceSessions(sessionRows).catch(() => { /* Keep the in-memory editor usable if the API is temporarily unavailable. */ }); }, [eventId, sessionRows]);
+
   useEffect(() => { try { const serialized = JSON.stringify(scheduleDays); localStorage.setItem(`velentra-schedule-days-${eventId || "global"}`, serialized); sessionStorage.setItem(`velentra-schedule-days-${eventId || "global"}`, serialized); } catch { /* Schedule-day storage can be unavailable. */ } }, [eventId, scheduleDays]);
   useEffect(() => {
     const syncEventRecords = () => {
       setAbstractRows(readEventRows<AbstractRecord>("abstracts", eventId));
-      const storedSessions = readEventRows<SessionRecord>("conference-sessions", eventId);
-      if (storedSessions.length) setSessionRows(storedSessions);
+     
       const storedGallery = readEventRows<GalleryRecord>("gallery", eventId);
       if (storedGallery.length) setGalleryRows(storedGallery);
       const storedVideoReviews = localStorage.getItem(videoReviewStorageKey(eventId)) ?? sessionStorage.getItem(videoReviewStorageKey(eventId));
