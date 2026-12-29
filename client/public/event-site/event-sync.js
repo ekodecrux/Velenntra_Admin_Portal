@@ -219,3 +219,52 @@
     });
   });
 })();
+// Conference schedule from the database
+(() => {
+  const box = document.getElementById('vf-schedule');
+  if (!box) return;
+  const eventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
+  let active;
+
+  const add = (parent, tag, text, css) => {
+    const node = document.createElement(tag);
+    node.textContent = text || '';
+    node.style.cssText = css || '';
+    parent.append(node);
+    return node;
+  };
+
+  const draw = list => {
+    box.replaceChildren();
+    const days = [...new Set(list.map(s => s.day))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    if (!days.includes(active)) active = days[0];
+    const tabs = add(box, 'div', '', 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:15px;');
+    days.forEach(day => {
+      const date = list.find(s => s.day === day).date;
+      const button = add(tabs, 'button', `${day} | ${date}`, `padding:10px 18px;border:1px solid #fff;cursor:pointer;background:${day === active ? '#fff' : 'transparent'};color:${day === active ? '#000' : '#fff'};`);
+      button.onclick = () => { active = day; draw(list); };
+    });
+    list.filter(s => s.day === active)
+      .sort((a, b) => a.time.localeCompare(b.time, undefined, { numeric: true }))
+      .forEach(s => {
+        const row = add(box, 'div', '', 'display:flex;flex-wrap:wrap;gap:15px;padding:12px;border-bottom:1px solid #444;color:#fff;');
+        add(row, 'div', s.time, 'min-width:130px;');
+        const info = add(row, 'div', '', 'flex:1;');
+        add(info, 'strong', s.title);
+        add(info, 'div', [s.speaker, s.venue].filter(Boolean).join(' | '), 'font-size:12px;opacity:.8;');
+      });
+  };
+
+  const load = async () => {
+    try {
+      const res = await fetch(`/api/state?eventId=${encodeURIComponent(eventId)}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { rows = [] } = await res.json();
+      const row = rows.find(r => r.storageKey === `velentra-schedule2-${eventId}`);
+      draw(JSON.parse(row?.value || '[]').filter(s => s.status === 'Published'));
+    } catch { /* API unavailable */ }
+  };
+
+  window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
+  load();
+})();
