@@ -342,6 +342,13 @@
 
       box.style.cssText = 'display:flex;gap:20px;overflow-x:auto;padding-bottom:15px;';
       box.closest('section').style.display = list.length ? '' : 'none';
+            // Remove the empty space and centre the cards
+      const section = box.closest('section');
+      section.style.cssText += 'height:auto !important;min-height:0 !important;padding-bottom:30px !important;margin-bottom:0 !important;';
+      [...box.parentElement.children].forEach(el => {
+        if (el !== box && el.tagName !== 'H3') el.style.display = 'none';
+      });
+      box.style.justifyContent = 'safe center';
       box.replaceChildren();
       list.forEach(t => {
         const card = add(box, 'div', '', 'flex:0 0 min(340px,85%);background:#fff;color:#333;padding:20px;border-radius:8px;text-align:center;');
