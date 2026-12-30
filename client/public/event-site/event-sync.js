@@ -264,6 +264,57 @@
       draw(JSON.parse(row?.value || '[]').filter(s => s.status === 'Published'));
     } catch { /* API unavailable */ }
   };
+  // Past videos and gallery from the database
+(() => {
+  const eventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
+
+  const draw = (id, list) => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.style.cssText = 'display:flex;gap:20px;overflow-x:auto;padding-bottom:15px;';
+    box.closest('section').style.display = list.length ? '' : 'none';
+    box.replaceChildren(...list.map(item => {
+      const a = document.createElement('a');
+      a.href = /^javascript:/i.test(item.url) ? '#' : item.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.style.cssText = 'flex:0 0 min(340px,85%);color:#fff;text-align:center;';
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = item.title;
+      img.style.cssText = 'width:100%;height:220px;object-fit:cover;';
+      const name = document.createElement('div');
+      name.textContent = item.title;
+      name.style.padding = '8px';
+      a.append(img, name);
+      return a;
+    }));
+  };
+
+  const load = async () => {
+    try {
+      const res = await fetch(`/api/state?eventId=${encodeURIComponent(eventId)}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { rows = [] } = await res.json();
+      const read = name => JSON.parse(rows.find(r => r.storageKey === `velentra-${name}-${eventId}`)?.value || '[]')
+        .filter(r => r.status === 'Published');
+
+      draw('vf-videos', read('videos2').map(v => {
+        const yt = v.videoUrl?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)?.[1];
+        return { title: v.title, url: v.videoUrl, image: v.posterImage || (yt ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg` : '') };
+      }));
+
+      const cards = new Map();
+      read('gallery2').forEach(g => {
+        if (!cards.has(g.eventSlug)) cards.set(g.eventSlug, { title: g.eventTitle || g.title, url: g.url, image: g.image });
+      });
+      draw('vf-gallery', [...cards.values()]);
+    } catch { /* API unavailable */ }
+  };
+
+  window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
+  load();
+})();
 
   window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
   load();
