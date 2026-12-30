@@ -315,6 +315,47 @@
   window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
   load();
 })();
+  // Testimonials from the database
+(() => {
+  const box = document.getElementById('vf-testimonials');
+  if (!box) return;
+  const eventId = new URLSearchParams(window.location.search).get('event') || window.__VELENTRA_EVENT_ID__ || 'global';
+  const rank = p => p === 'First' ? -1 : p === 'Middle' ? 500 : p === 'Last' ? 999 : Number(p) || 0;
+
+  const add = (parent, tag, text, css) => {
+    const node = document.createElement(tag);
+    node.textContent = text || '';
+    node.style.cssText = css || '';
+    parent.append(node);
+    return node;
+  };
+
+  const load = async () => {
+    try {
+      const res = await fetch(`/api/state?eventId=${encodeURIComponent(eventId)}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { rows = [] } = await res.json();
+      const row = rows.find(r => r.storageKey === `velentra-testimonials2-${eventId}`);
+      const list = JSON.parse(row?.value || '[]')
+        .filter(t => t.status === 'Active')
+        .sort((a, b) => rank(a.position) - rank(b.position));
+
+      box.style.cssText = 'display:flex;gap:20px;overflow-x:auto;padding-bottom:15px;';
+      box.closest('section').style.display = list.length ? '' : 'none';
+      box.replaceChildren();
+      list.forEach(t => {
+        const card = add(box, 'div', '', 'flex:0 0 min(340px,85%);background:#fff;color:#333;padding:20px;border-radius:8px;text-align:center;');
+        if (t.image) add(card, 'img', '', 'width:80px;height:80px;border-radius:50%;object-fit:cover;').src = t.image;
+        add(card, 'p', t.comment, 'margin:12px 0;color:#333;');
+        add(card, 'strong', t.name, 'display:block;color:#111;');
+        add(card, 'small', t.designation, 'color:#555;');
+      });
+    } catch { /* API unavailable */ }
+  };
+
+  window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
+  load();
+})();
 
   window.addEventListener('message', e => { if (e.data?.type === 'velentra-config-sync') load(); });
   load();
