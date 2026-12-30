@@ -487,6 +487,19 @@ function useServerRows<T>(name: string, eventId: string) {
   };
   return [rows, setRows] as const;
 }
+  const shrinkImage = (file: File, done: (url: string) => void) => {
+  const img = document.createElement("img");
+  img.onload = () => {
+    const scale = Math.min(1, 1000 / img.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width * scale;
+    canvas.height = img.height * scale;
+    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+    done(canvas.toDataURL("image/jpeg", 0.75));
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+};
 export default function EmployeeDashboard({ onBack, username, eventId = "global", eventTitle, initialFeature = "dashboard" }: { onBack: () => void; username: string; eventId?: string; eventTitle?: string; initialFeature?: string }) {
   const [activeId, setActiveId] = useState(initialFeature);
   const [mobileNav, setMobileNav] = useState(false);
@@ -553,12 +566,12 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [sessionDayFilter, setSessionDayFilter] = useState("All days");
   const [sessionStatusFilter, setSessionStatusFilter] = useState("All statuses");
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
-  const [galleryRows, setGalleryRows] = useState<GalleryRecord[]>(() => { const stored = readEventRows<GalleryRecord>("gallery", eventId); if (!stored.length) return defaultGallery; const known = new Set(stored.map(item => item.url)); const missing = defaultGallery.filter(item => !known.has(item.url)); return [...stored, ...missing.map((item, index) => ({ ...item, serial: stored.length + index + 1 }))]; });
+ const [galleryRows, setGalleryRows] = useServerRows<GalleryRecord>("gallery2", eventId);
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
   const [gallerySearch, setGallerySearch] = useState("");
   const [galleryPage, setGalleryPage] = useState(1);
   const [selectedGalleryEvent, setSelectedGalleryEvent] = useState<string | null>(null);
-  const [videoReviewRows, setVideoReviewRows] = useState<VideoReviewRecord[]>(() => { try { const key = videoReviewStorageKey(eventId); const stored = localStorage.getItem(key) ?? sessionStorage.getItem(key); const migrationKey = `${key}-existing-imported`; const base = stored === null || (stored === "[]" && !localStorage.getItem(migrationKey)) ? existingVideoReviews(eventId, eventTitle || "") : JSON.parse(stored) as VideoReviewRecord[]; if (stored === null || (stored === "[]" && !localStorage.getItem(migrationKey))) localStorage.setItem(migrationKey, "true"); return mergeWebsiteVideoReview(base, eventId, eventTitle || ""); } catch { return existingVideoReviews(eventId, eventTitle || ""); } });
+  const [videoReviewRows, setVideoReviewRows] = useServerRows<VideoReviewRecord>("videos2", eventId);
   const [editingVideoReviewId, setEditingVideoReviewId] = useState<string | null>(null);
   const [videoReviewSearch, setVideoReviewSearch] = useState("");
   const [selectedVideoReviewEvent, setSelectedVideoReviewEvent] = useState<string | null>(null);
@@ -576,19 +589,9 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
  const persistConferenceSessions = async (_rows: SessionRecord[]) => {}; // useServerRows saves
   useEffect(() => { try { const serialized = JSON.stringify(testimonialRows); localStorage.setItem(testimonialStorageKey(eventId), serialized); sessionStorage.setItem(testimonialStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, testimonialRows]);
-  useEffect(() => { try { const serialized = JSON.stringify(galleryRows); localStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); sessionStorage.setItem(`velentra-gallery-${eventId || "global"}`, serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, galleryRows]);
-  useEffect(() => { try { const serialized = JSON.stringify(videoReviewRows); localStorage.setItem(videoReviewStorageKey(eventId), serialized); sessionStorage.setItem(videoReviewStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, videoReviewRows]);
-  useEffect(() => {
-    fetch("/event-site/gallery-manifest.json").then(response => response.json()).then((manifest: GalleryRecord[]) => {
-      setGalleryRows(current => {
-        const savedById = new Map(current.map(item => [item.id, item]));
-        const imported = manifest.map(item => ({ ...item, ...(savedById.get(item.id) ?? {}) }));
-        const importedIds = new Set(imported.map(item => item.id));
-        const custom = current.filter(item => !importedIds.has(item.id) && (item.image.startsWith("data:") || !item.url.includes("magnusconferences.com/gallery/")));
-        return [...imported, ...custom].map((item, index) => ({ ...item, serial: index + 1 }));
-      });
-    }).catch(() => { /* Keep the bundled summary defaults if the manifest is unavailable. */ });
-  }, [eventId]);
+ 
+  
+  
   useEffect(() => {
     let cancelled = false;
     fetch(`/event-site/index.html?event=${encodeURIComponent(eventId)}`)
@@ -621,20 +624,15 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     const syncEventRecords = () => {
       setAbstractRows(readEventRows<AbstractRecord>("abstracts", eventId));
      
-      const storedGallery = readEventRows<GalleryRecord>("gallery", eventId);
-      if (storedGallery.length) setGalleryRows(storedGallery);
-      const storedVideoReviews = localStorage.getItem(videoReviewStorageKey(eventId)) ?? sessionStorage.getItem(videoReviewStorageKey(eventId));
-      if (storedVideoReviews !== null) {
-        try { setVideoReviewRows(mergeWebsiteVideoReview(JSON.parse(storedVideoReviews) as VideoReviewRecord[], eventId, eventTitle || "")); } catch { setVideoReviewRows([]); }
-      }
+     
+   
       const downloads = readEventRows<BrochureRecord>("brochure-downloads", eventId).map((row, index) => ({ ...row, serial: row.serial || index + 1, isDownload: true }));
       setBrochureRows(current => [...downloads, ...(eventId === "global" ? current.filter(row => !row.isDownload) : [])]);
     };
     window.addEventListener("storage", syncEventRecords);
     window.addEventListener("focus", syncEventRecords);
-    const syncWebsiteVideo = () => setVideoReviewRows(current => mergeWebsiteVideoReview(current, eventId, eventTitle || ""));
-    window.addEventListener("storage", syncWebsiteVideo);
-    return () => { window.removeEventListener("storage", syncEventRecords); window.removeEventListener("focus", syncEventRecords); window.removeEventListener("storage", syncWebsiteVideo); };
+  
+    return () => { window.removeEventListener("storage", syncEventRecords); window.removeEventListener("focus", syncEventRecords);  };
   }, [eventId]);
   useEffect(() => {
     fetch(`/event-site/index.html?event=${encodeURIComponent(eventId)}`).then(response => response.text()).then(html => {
@@ -643,7 +641,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     }).catch(() => setAbstractSubmissionUrl(""));
   }, [eventId]);
   const active = getFeature(activeId);
-  useEffect(() => { if (active.id === "video-review") setVideoReviewRows(current => mergeWebsiteVideoReview(current, eventId, eventTitle || "")); }, [active.id, eventId, eventTitle]);
+ 
   const websiteSectionDetails: Record<string, { name: string; fields: string[] }> = {
     header: { name: "Header", fields: ["Logo image", "Left header content", "Right header content", "Top header text", "Top header text color", "Event title", "Start date", "End date", "Venue", "Header background color", "Bottom date bar color", "Navigation links", "Font family", "Font size", "Text color", "Font weight", "Background color", "Spacing and padding"] },
     "conference-sessions": { name: "Conference Sessions", fields: ["Session title", "Session date", "Start time", "End time", "Room / venue", "Speakers", "Status"] },
@@ -1005,14 +1003,19 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
       setEditingVideoReviewId(null); setFormValues({}); selectFeature("video-review");
       return;
     }
-    if (active.id === "add-gallery") {
-      const title = formValues.Title ?? "";
-      const record: GalleryRecord = { id: editingGalleryId ?? `gallery-${Date.now()}`, serial: editingGalleryId ? (galleryRows.find(item => item.id === editingGalleryId)?.serial ?? galleryRows.length + 1) : galleryRows.length + 1, title, image: formValues.Image ?? "", url: formValues.URL || galleryUrlFromTitle(title), status: formValues.Status ?? "Published" };
-      setGalleryRows(current => editingGalleryId ? current.map(item => item.id === editingGalleryId ? record : item) : [...current, record]);
-      setNotice(`Gallery item ${editingGalleryId ? "updated" : "added"} for ${eventTitle || "this event"}.`);
-      setEditingGalleryId(null); setFormValues({}); selectFeature("gallery");
-      return;
-    }
+if (active.id === "add-gallery") {
+  const title = formValues.Title ?? "";
+  const old = galleryRows.find(r => r.id === editingGalleryId);
+  const slug = old?.eventSlug || selectedGalleryEvent || gallerySlug(title);
+  const group = galleryRows.filter(r => r.eventSlug === slug);
+  const groupTitle = !group.length || group[0].id === old?.id ? title : group[0].eventTitle || group[0].title;
+  const record: GalleryRecord = { id: old?.id ?? `gallery-${Date.now()}`, serial: old?.serial ?? galleryRows.length + 1, eventSlug: slug, eventTitle: groupTitle, title, image: formValues.Image ?? "", url: formValues.URL || galleryUrlFromTitle(title), status: formValues.Status ?? "Published" };
+  setGalleryRows(current => (old ? current.map(r => r.id === old.id ? record : r) : [...current, record])
+    .map(r => r.eventSlug === slug ? { ...r, eventTitle: groupTitle } : r));
+  setNotice(`Gallery item ${old ? "updated" : "added"}.`);
+  setEditingGalleryId(null); setFormValues({}); selectFeature("gallery");
+  return;
+}
     if (active.id === "add-session") {
       const selectedDay = formValues.Day ?? "Day 1";
       const candidateTime = (formValues.Time ?? "").trim();
@@ -1193,12 +1196,25 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     }
     if (active.id === "add-video-review") {
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
-      return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingVideoReviewId ? "Edit Past Conference Video Review" : "Add Past Conference Video Review"}</h1><p>Changes synchronize to the selected event website Past Conference Review section.</p></div></div><section className="employee-form-card employee-video-review-form"><div className="employee-form-grid"><label><span>Past conference / event</span><input value={eventTitle || "Selected event"} readOnly /></label><label><span>Review title</span><input value={formValues["Review title"] ?? ""} onChange={event => setValue("Review title", event.target.value)} placeholder="A memorable conference experience" /></label><label><span>Reviewer name</span><input value={formValues["Reviewer name"] ?? ""} onChange={event => setValue("Reviewer name", event.target.value)} /></label><label><span>Video URL</span><input type="url" value={formValues["Video URL"] ?? ""} onChange={event => setValue("Video URL", event.target.value)} placeholder="https://www.youtube.com/watch?v=..." /></label><label><span>Poster image</span><input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setValue("Poster image", String(reader.result ?? "")); reader.readAsDataURL(file); }} />{formValues["Poster image"] ? <img className="employee-video-poster-preview" src={formValues["Poster image"]} alt="Video poster preview" /> : null}</label><label><span>Status</span><select value={formValues.Status ?? "Published"} onChange={event => setValue("Status", event.target.value)}><option>Published</option><option>Draft</option><option>Hidden</option></select></label><label className="employee-form-wide"><span>Description</span><textarea rows={5} value={formValues.Description ?? ""} onChange={event => setValue("Description", event.target.value)} placeholder="Short review description" /></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingVideoReviewId(null); selectFeature("video-review"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingVideoReviewId ? "Update Video Review" : "Add Video Review"}</button></div></section></>;
+      return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingVideoReviewId ? "Edit Past Conference Video Review" : "Add Past Conference Video Review"}</h1><p>Changes synchronize to the selected event website Past Conference Review section.</p></div></div><section className="employee-form-card employee-video-review-form"><div className="employee-form-grid"><label><span>Past conference / event</span><input value={eventTitle || "Selected event"} readOnly /></label><label><span>Review title</span><input value={formValues["Review title"] ?? ""} onChange={event => setValue("Review title", event.target.value)} placeholder="A memorable conference experience" /></label><label><span>Reviewer name</span><input value={formValues["Reviewer name"] ?? ""} onChange={event => setValue("Reviewer name", event.target.value)} /></label><label><span>Video URL</span><input type="url" value={formValues["Video URL"] ?? ""} onChange={event => setValue("Video URL", event.target.value)} placeholder="https://www.youtube.com/watch?v=..." /></label><label><span>Poster image</span><input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; shrinkImage(file, url => setValue("Poster image", url)); }} />{formValues["Poster image"] ? <img className="employee-video-poster-preview" src={formValues["Poster image"]} alt="Video poster preview" /> : null}</label><label><span>Status</span><select value={formValues.Status ?? "Published"} onChange={event => setValue("Status", event.target.value)}><option>Published</option><option>Draft</option><option>Hidden</option></select></label><label className="employee-form-wide"><span>Description</span><textarea rows={5} value={formValues.Description ?? ""} onChange={event => setValue("Description", event.target.value)} placeholder="Short review description" /></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingVideoReviewId(null); selectFeature("video-review"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingVideoReviewId ? "Update Video Review" : "Add Video Review"}</button></div></section></>;
     }
-    if (active.id === "main-gallery") {
-      const cards = galleryRows.filter((row, index, list) => list.findIndex(item => item.eventSlug ? item.eventSlug === row.eventSlug : item.url === row.url) === index);
-      return <><div className="employee-page-heading employee-feature-heading"><div><h1>Main Gallery Cards</h1><p>Past Conference Gallery cards synchronized from the event website.</p></div><button className="employee-primary-button" type="button" onClick={() => { setEditingGalleryId(null); setFormValues({ Status: "Published" }); selectFeature("add-gallery"); }}><Plus size={15} /> Add Gallery Card</button></div><section className="employee-main-gallery-card"><div className="employee-main-gallery-grid">{cards.map(card => <button type="button" className="employee-main-gallery-item" key={card.eventSlug || card.url} onClick={() => { setSelectedGalleryEvent(card.eventSlug || card.url); setGalleryPage(1); setGallerySearch(""); selectFeature("gallery"); }}><img src={card.image} alt={card.eventTitle || card.title} /><div><strong>{card.eventTitle || card.title}</strong><span>View all photos <ArrowUpRight size={14} /></span></div></button>)}</div></section></>;
-    }
+  if (active.id === "main-gallery") {
+  const cards = galleryRows.filter((row, index, list) => list.findIndex(item => item.eventSlug === row.eventSlug) === index);
+  return <>
+    <div className="employee-page-heading employee-feature-heading"><div><h1>Main Gallery Cards</h1></div><button className="employee-primary-button" type="button" onClick={() => { setSelectedGalleryEvent(null); setEditingGalleryId(null); setFormValues({ Status: "Published" }); selectFeature("add-gallery"); }}><Plus size={15} /> Add Gallery Card</button></div>
+    <section className="employee-main-gallery-card"><div className="employee-main-gallery-grid">
+      {cards.map(card => <div className="employee-main-gallery-item" key={card.id}>
+        <img src={card.image} alt={card.eventTitle || card.title} />
+        <strong>{card.eventTitle || card.title}</strong>
+        <div className="employee-row-actions">
+          <button type="button" className="employee-row-action" onClick={() => { setSelectedGalleryEvent(card.eventSlug || card.url); setGalleryPage(1); setGallerySearch(""); selectFeature("gallery"); }}>Photos</button>
+          <button type="button" className="employee-row-action" onClick={() => { setEditingGalleryId(card.id); setFormValues({ Title: card.title, Image: card.image, URL: card.url, Status: card.status }); selectFeature("add-gallery"); }}>Edit</button>
+          <button type="button" className="employee-row-delete" onClick={() => { if (window.confirm("Delete this card and all its photos?")) setGalleryRows(current => current.filter(r => r.eventSlug !== card.eventSlug)); }}>Delete</button>
+        </div>
+      </div>)}
+    </div></section>
+  </>;
+}
     if (active.id === "gallery") {
       const query = gallerySearch.trim().toLowerCase();
       const scopedGallery = selectedGalleryEvent ? galleryRows.filter(row => (row.eventSlug || row.url) === selectedGalleryEvent) : galleryRows;
@@ -1216,7 +1232,7 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
     }
     if (active.id === "add-gallery") {
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
-      return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingGalleryId ? "Edit Past Conference Gallery" : "Add Past Conference Gallery"}</h1><p>Manage the gallery card shown in Photo Gallery (Our Past Events).</p></div></div><section className="employee-form-card"><div className="employee-form-grid"><label className="employee-form-wide"><span>Past conference / event title</span><input value={formValues.Title ?? ""} onChange={event => setValue("Title", event.target.value)} /></label><label className="employee-form-wide"><span>Gallery image</span><input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setValue("Image", String(reader.result ?? "")); reader.readAsDataURL(file); }} />{formValues.Image ? <img className="employee-gallery-form-preview" src={formValues.Image} alt="Current gallery" /> : null}</label><label className="employee-form-wide"><span>Gallery page URL (auto-generated)</span><input type="url" value={formValues.URL || galleryUrlFromTitle(formValues.Title ?? "")} readOnly /><small className="employee-form-help">This link is created automatically from the past conference title and is attached to the gallery card.</small></label><label><span>Status</span><select value={formValues.Status ?? "Published"} onChange={event => setValue("Status", event.target.value)}><option>Published</option><option>Draft</option><option>Hidden</option></select></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingGalleryId(null); selectFeature("gallery"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingGalleryId ? "Update Gallery" : "Add Gallery"}</button></div></section></>;
+      return <><div className="employee-page-heading employee-feature-heading"><div><h1>{editingGalleryId ? "Edit Past Conference Gallery" : "Add Past Conference Gallery"}</h1><p>Manage the gallery card shown in Photo Gallery (Our Past Events).</p></div></div><section className="employee-form-card"><div className="employee-form-grid"><label className="employee-form-wide"><span>Past conference / event title</span><input value={formValues.Title ?? ""} onChange={event => setValue("Title", event.target.value)} /></label><label className="employee-form-wide"><span>Gallery image</span><input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; shrinkImage(file, url => setValue("Image", url)); }} />{formValues.Image ? <img className="employee-gallery-form-preview" src={formValues.Image} alt="Current gallery" /> : null}</label><label className="employee-form-wide"><span>Gallery page URL (auto-generated)</span><input type="url" value={formValues.URL || galleryUrlFromTitle(formValues.Title ?? "")} readOnly /><small className="employee-form-help">This link is created automatically from the past conference title and is attached to the gallery card.</small></label><label><span>Status</span><select value={formValues.Status ?? "Published"} onChange={event => setValue("Status", event.target.value)}><option>Published</option><option>Draft</option><option>Hidden</option></select></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingGalleryId(null); selectFeature("gallery"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingGalleryId ? "Update Gallery" : "Add Gallery"}</button></div></section></>;
     }
     if (active.id === "add-testimonial") {
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
