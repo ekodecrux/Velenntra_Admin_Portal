@@ -576,19 +576,11 @@ export default function EmployeeDashboard({ onBack, username, eventId = "global"
   const [videoReviewSearch, setVideoReviewSearch] = useState("");
   const [selectedVideoReviewEvent, setSelectedVideoReviewEvent] = useState<string | null>(null);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() => new Set(["Events", "Site Settings"]));
-  const [testimonialRows, setTestimonialRows] = useState<TestimonialRecord[]>(() => {
-    try {
-      const stored = localStorage.getItem(testimonialStorageKey(eventId)) ?? sessionStorage.getItem(testimonialStorageKey(eventId));
-      if (!stored) return defaultTestimonials;
-      const parsed = JSON.parse(stored) as TestimonialRecord[];
-      if (parsed.length === 1 && parsed[0]?.id === "testimonial-default") return defaultTestimonials;
-      return parsed.map((item, index) => ({ ...item, position: item.position === "Testimonials section" ? String(index + 1) : item.position || String(index + 1) }));
-    } catch { return defaultTestimonials; }
-  });
+ const [testimonialRows, setTestimonialRows] = useServerRows<TestimonialRecord>("testimonials2", eventId);
   const [testimonialView, setTestimonialView] = useState("Default");
   const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
  const persistConferenceSessions = async (_rows: SessionRecord[]) => {}; // useServerRows saves
-  useEffect(() => { try { const serialized = JSON.stringify(testimonialRows); localStorage.setItem(testimonialStorageKey(eventId), serialized); sessionStorage.setItem(testimonialStorageKey(eventId), serialized); } catch { /* Preview storage can be unavailable. */ } }, [eventId, testimonialRows]);
+  
  
   
   
@@ -1238,7 +1230,7 @@ if (active.id === "add-gallery") {
       const setValue = (field: string, value: string) => setFormValues(current => ({ ...current, [field]: value }));
       return <>
         <div className="employee-page-heading employee-feature-heading"><div><h1>{editingTestimonialId ? "Edit Testimonial" : "Add Testimonial"}</h1></div></div>
-        <section className="employee-form-card employee-testimonial-form"><div className="employee-form-card-heading"><div><h2>Testimonial</h2></div></div><div className="employee-form-grid"><label><span>Name</span><input value={formValues.Name ?? ""} onChange={event => setValue("Name", event.target.value)} /></label><label><span>Image</span><input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setValue("Image", String(reader.result ?? "")); reader.readAsDataURL(file); }} />{formValues.Image ? <img className="employee-testimonial-form-preview" src={formValues.Image} alt="Current testimonial" /> : null}</label><label><span>Designation</span><input value={formValues.Designation ?? ""} onChange={event => setValue("Designation", event.target.value)} /></label><label className="employee-form-wide"><span>Comment</span><textarea rows={7} value={formValues.Comment ?? ""} onChange={event => setValue("Comment", event.target.value)} /></label><label><span>Status</span><select value={formValues.Status ?? "Active"} onChange={event => setValue("Status", event.target.value)}><option>Active</option><option>Inactive</option></select></label><label><span>Display order / position</span><select value={formValues.Position ?? String(testimonialRows.length + 1)} onChange={event => setValue("Position", event.target.value)}>{testimonialPositionOptions.map(option => <option key={option} value={option}>{/^\d+$/.test(option) ? `Position ${option}` : option}</option>)}</select></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingTestimonialId(null); setFormValues({}); selectFeature("testimonials-list"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingTestimonialId ? "Update" : "Add"}</button></div></section>
+        <section className="employee-form-card employee-testimonial-form"><div className="employee-form-card-heading"><div><h2>Testimonial</h2></div></div><div className="employee-form-grid"><label><span>Name</span><input value={formValues.Name ?? ""} onChange={event => setValue("Name", event.target.value)} /></label><label><span>Image</span><input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; shrinkImage(file, url => setValue("Image", url)); }} />{formValues.Image ? <img className="employee-testimonial-form-preview" src={formValues.Image} alt="Current testimonial" /> : null}</label><label><span>Designation</span><input value={formValues.Designation ?? ""} onChange={event => setValue("Designation", event.target.value)} /></label><label className="employee-form-wide"><span>Comment</span><textarea rows={7} value={formValues.Comment ?? ""} onChange={event => setValue("Comment", event.target.value)} /></label><label><span>Status</span><select value={formValues.Status ?? "Active"} onChange={event => setValue("Status", event.target.value)}><option>Active</option><option>Inactive</option></select></label><label><span>Display order / position</span><select value={formValues.Position ?? String(testimonialRows.length + 1)} onChange={event => setValue("Position", event.target.value)}>{testimonialPositionOptions.map(option => <option key={option} value={option}>{/^\d+$/.test(option) ? `Position ${option}` : option}</option>)}</select></label></div><div className="employee-form-actions"><button className="employee-secondary-button" type="button" onClick={() => { setEditingTestimonialId(null); setFormValues({}); selectFeature("testimonials-list"); }}>Back</button><button className="employee-primary-button" type="button" onClick={saveForm}><Check size={16} /> {editingTestimonialId ? "Update" : "Add"}</button></div></section>
       </>;
     }
     if (active.id === "conference-sessions") {
